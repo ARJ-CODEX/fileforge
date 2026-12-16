@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added a prominent Download section near the top of the README and guide with the current development version, honest platform availability, official GitHub Releases link, install steps, checksum guidance, signing status, and changelog link.
+
 
 - Added an opt-in contributor-credit policy for verified bug reporters, with consent, privacy, and anti-spam safeguards.
 - File-safety hardening: CSV export keeps plain negative numbers (for
