@@ -68,7 +68,9 @@ or PC without a server:
 - No video or audio conversion, and no Office-document conversion.
 - No OCR and no PDF page rendering or text extraction.
 - Password-protected PDFs and encrypted ZIP entries are rejected.
-- Animated images keep only the first frame when converted.
+- Animated images (GIF, WebP, APNG) keep only the first frame when
+  converted, with a per-file warning. Text files may be UTF-8, UTF-16, or
+  legacy Windows-1252; the detected encoding is reported on load.
 - ZIP64 and multi-disk ZIP archives are not supported.
 - Safety caps: 100 files per batch, 100 MB per file, 300 MB per batch,
   80 megapixels per decoded image, 2,000 PDF pages, 1,000 ZIP entries,
@@ -154,5 +156,8 @@ node --test tests/fileforge.test.mjs
 
 Proprietary A.R.J License — see [LICENSE](LICENSE). Bundled third-party
 components are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Because the license is proprietary, FileForge is not eligible for the main
+F-Droid repository, which requires free/open-source licenses; Android
+distribution is the signed APK/AAB from the official release page.
 
 FileForge is a FORGE app by A.R.J.

@@ -51,7 +51,12 @@
       } else {
         window.localStorage.removeItem("fileforge-pro-state");
       }
-    } catch (ignore) { /* activation simply will not persist */ }
+      return true;
+    } catch (ignore) {
+      toast("Warning: local storage is unavailable or full, so the Pro state " +
+        "will not persist after the app closes.");
+      return false;
+    }
   }
   function renderProFeatures() {
     var rows = $("#pro-feature-rows");
@@ -145,7 +150,9 @@
   }
   function saveSettings() {
     try { window.localStorage.setItem("fileforge-settings", JSON.stringify(state.settings)); }
-    catch (ignore) { /* settings simply will not persist */ }
+    catch (ignore) {
+      toast("Warning: local storage is unavailable or full, so settings will not persist.");
+    }
   }
   function applySettings() {
     document.body.classList.toggle("reduced-motion", state.settings.reducedMotion);
@@ -423,6 +430,12 @@
         var label = document.createElement("span");
         label.textContent = output.name + " · " + Core.formatBytes(output.blob.size);
         line.appendChild(label);
+        if (output.note) {
+          var note = document.createElement("span");
+          note.className = "warn-text";
+          note.textContent = " · " + output.note;
+          line.appendChild(note);
+        }
         if (output.originalBytes) {
           var savings = document.createElement("span");
           savings.className = "savings";
@@ -481,8 +494,9 @@
           if (message) job.message = message;
           renderQueue();
         },
-        addOutput: function (name, blob, originalBytes) {
-          var output = { id: nextId(), name: name, blob: blob, originalBytes: originalBytes || 0 };
+        addOutput: function (name, blob, originalBytes, note) {
+          var output = { id: nextId(), name: name, blob: blob,
+            originalBytes: originalBytes || 0, note: note || "" };
           job.outputs.push(output);
           state.outputs.push(output);
           renderQueue();
@@ -545,18 +559,39 @@
       throw new Error(Core.sanitizeFilename(file.name) + " is not a supported image (detected: " + detected + ").");
     }
     var warnings = [];
-    if (detected === "gif") {
-      var all = new Uint8Array(await file.arrayBuffer());
-      if (Core.gifFrameCount(all) > 1) warnings.push("animated GIF: only the first frame was kept");
+    // Header inspection before decode: enforce the stated 80-megapixel cap
+    // before allocating a decoded bitmap, and warn about animation loss.
+    var probe = new Uint8Array(await file.slice(0, Math.min(file.size, 1024 * 1024)).arrayBuffer());
+    var headerDims = Core.parseImageDimensions(probe);
+    if (headerDims && headerDims.width * headerDims.height > Core.LIMITS.maxImagePixels) {
+      throw new Error(Core.sanitizeFilename(file.name) + " is " + headerDims.width + "×" +
+        headerDims.height + " (" + Math.round(headerDims.width * headerDims.height / 1000000) +
+        " megapixels); the limit is " + (Core.LIMITS.maxImagePixels / 1000000) + " megapixels.");
     }
+    if (detected === "gif" || detected === "webp" || detected === "png") {
+      var all = file.size <= 1024 * 1024 ? probe
+        : new Uint8Array(await file.arrayBuffer());
+      if (Core.isAnimatedImage(all)) {
+        warnings.push("animated " + detected.toUpperCase() + ": only the first frame was kept");
+      }
+    }
+    if (detected === "jpeg" && Core.jpegUsesCmyk(probe)) {
+      warnings.push("CMYK JPEG: colors were converted to RGB and may shift slightly");
+    }
+    try {
+      var meta = Core.parseImageMetadata(probe);
+      if (meta.blocks.some(function (b) { return /ICC color profile/.test(b.name); })) {
+        warnings.push("embedded ICC color profile is not carried into the converted file");
+      }
+    } catch (ignore) { /* metadata probe is advisory only */ }
     var bitmap = await decodeImage(file);
     try {
       var srcW = bitmap.width || bitmap.naturalWidth;
       var srcH = bitmap.height || bitmap.naturalHeight;
       if (!srcW || !srcH) throw new Error("Could not read the image dimensions.");
-      if (srcW * srcH > Core.LIMITS.maxImagePixels * 4) {
+      if (srcW * srcH > Core.LIMITS.maxImagePixels) {
         throw new Error("This image decodes to more than " +
-          Math.round(Core.LIMITS.maxImagePixels * 4 / 1000000) + " megapixels and exceeds the safety limit.");
+          (Core.LIMITS.maxImagePixels / 1000000) + " megapixels and exceeds the safety limit.");
       }
       var size = Core.computeResize(srcW, srcH, options.resize);
       var canvas = document.createElement("canvas");
@@ -636,10 +671,12 @@
             (result.detected === "png" && format === "image/png") ||
             (result.detected === "webp" && format === "image/webp");
           if (keepSmaller && sameFormat && mode === "none" && result.blob.size >= file.size) {
-            ctx.addOutput(name, file, file.size);
+            ctx.addOutput(name, file, file.size,
+              "original kept, conversion was not smaller" +
+              (result.warnings.length ? "; " + result.warnings.join("; ") : ""));
             ctx.progress((i + 1) / items.length, file.name + ": original kept, conversion was not smaller.");
           } else {
-            ctx.addOutput(name, result.blob, file.size);
+            ctx.addOutput(name, result.blob, file.size, result.warnings.join("; "));
             if (result.warnings.length) {
               ctx.progress((i + 1) / items.length, file.name + ": " + result.warnings.join("; ") + ".");
             }
@@ -718,7 +755,10 @@
           ctx.throwIfCancelled();
           ctx.progress(i / items.length, "Merging " + Core.sanitizeFilename(items[i].file.name));
           var source = await loadPdfDocument(PDFLib, items[i].file);
-          checkPdfPages(source, items[i].file);
+          var sourcePages = checkPdfPages(source, items[i].file);
+          if (merged.getPageCount() + sourcePages > Core.LIMITS.maxPdfPages) {
+            throw new Error("The merged PDF would exceed " + Core.LIMITS.maxPdfPages + " pages.");
+          }
           totalIn += items[i].file.size;
           var copied = await merged.copyPages(source, source.getPageIndices());
           copied.forEach(function (page) { merged.addPage(page); });
@@ -757,8 +797,12 @@
           var dims = embedded.scale(1);
           var pageW, pageH, drawW, drawH;
           if (pageSize === "fit") {
-            pageW = dims.width + margin * 2; pageH = dims.height + margin * 2;
-            drawW = dims.width; drawH = dims.height;
+            // PDF pages are capped at 14400 pt per side; scale huge images down.
+            var fitScale = Math.min(1, (14400 - margin * 2) / dims.width,
+              (14400 - margin * 2) / dims.height);
+            pageW = dims.width * fitScale + margin * 2;
+            pageH = dims.height * fitScale + margin * 2;
+            drawW = dims.width * fitScale; drawH = dims.height * fitScale;
           } else {
             var base = pageSize === "letter" ? [612, 792] : [595.28, 841.89];
             var landscape = dims.width > dims.height;
@@ -866,13 +910,13 @@
       toast("Text files are limited to " + Core.formatBytes(Core.LIMITS.maxTextBytes) + ".");
       return;
     }
-    var head = new Uint8Array(await file.slice(0, 4096).arrayBuffer());
-    if (Core.sniffType(head) !== "text") {
-      toast(Core.sanitizeFilename(file.name) + " does not look like a text file and was not loaded.");
-      return;
+    try {
+      var decoded = Core.decodeTextBytes(new Uint8Array(await file.arrayBuffer()));
+      $("#text-source").value = decoded.text;
+      toast("Loaded " + Core.sanitizeFilename(file.name) + " (" + decoded.encoding + ").");
+    } catch (error) {
+      toast(Core.sanitizeFilename(file.name) + " was not loaded: " + error.message);
     }
-    $("#text-source").value = await file.text();
-    toast("Loaded " + Core.sanitizeFilename(file.name) + ".");
   }
   function runText() {
     var select = $("#text-conversion");
@@ -958,15 +1002,28 @@
       panel.appendChild(table);
       var fileEntries = directory.entries.filter(function (entry) { return !entry.isDirectory; });
       var taken = new Set();
+      var failures = [];
+      var extracted = 0;
       for (var i = 0; i < fileEntries.length; i += 1) {
         ctx.throwIfCancelled();
         ctx.progress(i / Math.max(1, fileEntries.length), "Extracting " + fileEntries[i].name);
-        var data = await Core.extractZipEntry(bytes, fileEntries[i], { signal: ctx.signal });
-        var flatName = Core.uniqueName(
-          Core.sanitizeFilename(fileEntries[i].name.split("/").pop(), "extracted-file"), taken);
-        ctx.addOutput(flatName, new Blob([data], { type: "application/octet-stream" }), 0);
+        try {
+          var data = await Core.extractZipEntry(bytes, fileEntries[i], { signal: ctx.signal });
+          var flatName = Core.uniqueName(
+            Core.sanitizeFilename(fileEntries[i].name.split("/").pop(), "extracted-file"), taken);
+          ctx.addOutput(flatName, new Blob([data], { type: "application/octet-stream" }), 0,
+            "from " + fileEntries[i].name);
+          extracted += 1;
+        } catch (error) {
+          if (error && error.name === "AbortError") throw error;
+          failures.push(error.message);
+        }
       }
-      ctx.progress(1, fileEntries.length + " file(s) extracted and CRC-verified.");
+      ctx.progress(1, extracted + " file(s) extracted and CRC-verified.");
+      if (failures.length) {
+        throw new Error(failures.length + " entr" + (failures.length === 1 ? "y" : "ies") +
+          " failed; extracted files were kept. First failure: " + failures[0]);
+      }
     });
   }
 
@@ -990,8 +1047,36 @@
       for (var i = 0; i < items.length; i += 1) {
         ctx.throwIfCancelled();
         var file = items[i].file;
-        ctx.progress(i / items.length, "Hashing " + Core.sanitizeFilename(file.name));
-        var buffer = await file.arrayBuffer();
+        ctx.progress(i / items.length, "Reading " + Core.sanitizeFilename(file.name));
+        // Chunked read so progress and cancellation work on large files.
+        // Web Crypto digests a whole buffer, so the file is assembled in
+        // memory (bounded by the 100 MB per-file cap) before hashing.
+        var buffer = await (async function () {
+          var chunks = []; var read = 0;
+          var reader = file.stream ? file.stream().getReader() : null;
+          if (!reader) return file.arrayBuffer();
+          try {
+            for (;;) {
+              ctx.throwIfCancelled();
+              var part = await reader.read();
+              if (part.done) break;
+              chunks.push(part.value); read += part.value.length;
+              ctx.progress((i + (file.size ? read / file.size : 1)) / items.length,
+                "Reading " + Core.sanitizeFilename(file.name) + " · " +
+                Core.formatBytes(read) + " of " + Core.formatBytes(file.size));
+            }
+          } catch (error) {
+            try { await reader.cancel(); } catch (ignore) { /* already closed */ }
+            throw error;
+          } finally {
+            try { reader.releaseLock(); } catch (ignore) { /* released */ }
+          }
+          var joined = new Uint8Array(read); var at = 0;
+          chunks.forEach(function (chunk) { joined.set(chunk, at); at += chunk.length; });
+          return joined.buffer;
+        })();
+        ctx.throwIfCancelled();
+        ctx.progress((i + 1) / items.length, "Hashing " + Core.sanitizeFilename(file.name));
         var heading = document.createElement("h3");
         heading.textContent = Core.sanitizeFilename(file.name) + " · " + Core.formatBytes(file.size);
         panel.appendChild(heading);
@@ -1228,9 +1313,14 @@
       if (!confirmed) return;
       state.settings = { reducedMotion: false, confirmClear: true };
       applySettings(); saveSettings();
-      state.jobs = []; state.outputs = [];
+      // Keep queued/running jobs intact; only finished results are cleared.
+      state.jobs = state.jobs.filter(function (job) {
+        return job.status === "running" || job.status === "queued";
+      });
+      state.outputs = [];
+      state.jobs.forEach(function (job) { job.outputs = []; });
       renderQueue();
-      toast("Settings reset.");
+      toast("Settings reset. Finished results were cleared.");
     });
 
     window.addEventListener("online", updateOnlineBadge);

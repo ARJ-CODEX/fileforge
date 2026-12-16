@@ -14,7 +14,6 @@
     maxZipEntries: 1000,
     maxZipUncompressedBytes: 300 * 1024 * 1024,
     maxZipEntryBytes: 100 * 1024 * 1024,
-    maxZipRatio: 200,                       // uncompressed / compressed
     maxTextBytes: 20 * 1024 * 1024,
     maxCsvRows: 200000,
     maxCsvColumns: 1000
@@ -159,6 +158,123 @@
     return Math.max(count, 1);
   }
 
+  /* ---------- image header inspection (pre-decode safety) ---------- */
+
+  function parseImageDimensions(bytes) {
+    var type = sniffType(bytes);
+    try {
+      if (type === "png" && bytes.length >= 24) {
+        var pv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        return { width: pv.getUint32(16, false), height: pv.getUint32(20, false) };
+      }
+      if (type === "gif" && bytes.length >= 10) {
+        return { width: bytes[6] | (bytes[7] << 8), height: bytes[8] | (bytes[9] << 8) };
+      }
+      if (type === "webp" && bytes.length >= 30) {
+        var fourcc = ascii(bytes, 12, 4);
+        if (fourcc === "VP8X") {
+          var w = 1 + (bytes[24] | (bytes[25] << 8) | (bytes[26] << 16));
+          var h = 1 + (bytes[27] | (bytes[28] << 8) | (bytes[29] << 16));
+          return { width: w, height: h };
+        }
+        if (fourcc === "VP8L" && bytes[20] === 0x2f) {
+          var bits = bytes[21] | (bytes[22] << 8) | (bytes[23] << 16) | (bytes[24] << 24);
+          return { width: 1 + (bits & 0x3fff), height: 1 + ((bits >>> 14) & 0x3fff) };
+        }
+        if (fourcc === "VP8 " && bytes.length >= 30) {
+          return { width: (bytes[26] | (bytes[27] << 8)) & 0x3fff,
+                   height: (bytes[28] | (bytes[29] << 8)) & 0x3fff };
+        }
+      }
+      if (type === "jpeg") {
+        var offset = 2;
+        while (offset + 9 <= bytes.length) {
+          if (bytes[offset] !== 0xff) break;
+          var marker = bytes[offset + 1];
+          if (marker === 0xda || marker === 0xd9) break;
+          var length = (bytes[offset + 2] << 8) | bytes[offset + 3];
+          if (length < 2 || offset + 2 + length > bytes.length) break;
+          if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+            return { height: (bytes[offset + 5] << 8) | bytes[offset + 6],
+                     width: (bytes[offset + 7] << 8) | bytes[offset + 8] };
+          }
+          offset += 2 + length;
+        }
+      }
+    } catch (ignore) { /* fall through to null; decode-time checks still apply */ }
+    return null;
+  }
+
+  function isAnimatedImage(bytes) {
+    var type = sniffType(bytes);
+    if (type === "gif") return gifFrameCount(bytes) > 1;
+    if (type === "webp") {
+      var cursor = 12;
+      while (cursor + 8 <= bytes.length) {
+        var fourcc = ascii(bytes, cursor, 4);
+        if (fourcc === "ANIM" || fourcc === "ANMF") return true;
+        var size = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+          .getUint32(cursor + 4, true);
+        cursor += 8 + size + (size % 2);
+      }
+      return false;
+    }
+    if (type === "png") {
+      var pos = 8;
+      while (pos + 12 <= bytes.length) {
+        var chunkType = ascii(bytes, pos + 4, 4);
+        if (chunkType === "acTL") return true;
+        if (chunkType === "IDAT" || chunkType === "IEND") return false;
+        var chunkLength = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+          .getUint32(pos, false);
+        pos += 12 + chunkLength;
+      }
+    }
+    return false;
+  }
+
+  function jpegUsesCmyk(bytes) {
+    if (sniffType(bytes) !== "jpeg") return false;
+    var offset = 2;
+    while (offset + 4 <= bytes.length) {
+      if (bytes[offset] !== 0xff) break;
+      var marker = bytes[offset + 1];
+      if (marker === 0xda || marker === 0xd9) break;
+      var length = (bytes[offset + 2] << 8) | bytes[offset + 3];
+      if (length < 2 || offset + 2 + length > bytes.length) break;
+      // Adobe APP14 transform 2 means YCCK/CMYK; canvas conversion can shift color.
+      if (marker === 0xee && length >= 14 && ascii(bytes, offset + 4, 5) === "Adobe" &&
+          bytes[offset + 2 + length - 1] === 2) return true;
+      offset += 2 + length;
+    }
+    return false;
+  }
+
+  /* ---------- text decoding (UTF-8 / UTF-16 / legacy single-byte) ---------- */
+
+  function decodeTextBytes(bytes) {
+    var encoding = "UTF-8";
+    var text = null;
+    if (bytes.length >= 2 && bytes[0] === 0xff && bytes[1] === 0xfe) {
+      encoding = "UTF-16LE"; text = new TextDecoder("utf-16le").decode(bytes.subarray(2));
+    } else if (bytes.length >= 2 && bytes[0] === 0xfe && bytes[1] === 0xff) {
+      encoding = "UTF-16BE"; text = new TextDecoder("utf-16be").decode(bytes.subarray(2));
+    } else {
+      var body = bytes.length >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf
+        ? bytes.subarray(3) : bytes;
+      try {
+        text = new TextDecoder("utf-8", { fatal: true }).decode(body);
+      } catch (ignore) {
+        encoding = "Windows-1252 (legacy)";
+        text = new TextDecoder("windows-1252").decode(body);
+      }
+    }
+    if (text.indexOf("\u0000") !== -1) {
+      throw new Error("This file contains NUL bytes and does not look like a text file.");
+    }
+    return { text: text, encoding: encoding };
+  }
+
   /* ---------- batch validation ---------- */
 
   function validateBatch(files, options) {
@@ -261,7 +377,7 @@
       endField();
       if (row.length > LIMITS.maxCsvColumns) throw new Error("CSV has more than " + LIMITS.maxCsvColumns + " columns.");
       rows.push(row); row = [];
-      if (rows.length > LIMITS.maxCsvRows) throw new Error("CSV has more than " + LIMITS.maxCsvRows + " rows.");
+      if (rows.length > LIMITS.maxCsvRows + 1) throw new Error("CSV has more than " + LIMITS.maxCsvRows + " data rows."); // +1 for the header row
     }
     while (i < src.length) {
       var ch = src[i];
@@ -336,7 +452,9 @@
     if (value === "") return null;
     if (/^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?$/.test(value)) {
       var num = Number(value);
-      if (Number.isFinite(num)) return num;
+      // Keep long identifiers exact: unsafe integers stay strings instead of
+      // being silently rounded (9007199254740993 must not become ...992).
+      if (Number.isFinite(num) && (!Number.isInteger(num) || Number.isSafeInteger(num))) return num;
     }
     if (/^true$/i.test(value)) return true;
     if (/^false$/i.test(value)) return false;
@@ -717,7 +835,8 @@
     var totalUncompressed = 0;
     var cursor = centralOffset;
     for (var n = 0; n < count; n += 1) {
-      if (cursor + 46 > bytes.length || view.getUint32(cursor, true) !== 0x02014b50) {
+      if (cursor + 46 > centralOffset + centralSize || cursor + 46 > bytes.length ||
+          view.getUint32(cursor, true) !== 0x02014b50) {
         throw new Error("The ZIP central directory is corrupt at entry " + (n + 1) + ".");
       }
       var flags = view.getUint16(cursor + 8, true);
@@ -731,7 +850,9 @@
       var externalAttrs = view.getUint32(cursor + 38, true);
       var localOffset = view.getUint32(cursor + 42, true);
       var nameStart = cursor + 46;
-      if (nameStart + nameLength > bytes.length) throw new Error("A ZIP entry name points outside the file.");
+      if (nameStart + nameLength + extraLength + commentLength > centralOffset + centralSize) {
+        throw new Error("A ZIP central directory entry points outside the directory.");
+      }
       var name = decoder.decode(bytes.subarray(nameStart, nameStart + nameLength));
       var isDirectory = name.endsWith("/");
       var unixMode = externalAttrs >>> 16;
@@ -760,11 +881,10 @@
           throw new Error("The archive declares more than " + formatBytes(LIMITS.maxZipUncompressedBytes) +
             " uncompressed in total and was rejected as a possible decompression bomb.");
         }
-        if (compressedSize > 0 && uncompressedSize / compressedSize > LIMITS.maxZipRatio &&
-            uncompressedSize > 1024 * 1024) {
-          throw new Error("Entry \"" + name + "\" expands at a ratio above " + LIMITS.maxZipRatio +
-            ":1 and was rejected as a possible decompression bomb.");
-        }
+        // No expansion-ratio rejection: legitimately compressible data
+        // (logs, sparse files) exceeds any fixed ratio, and the absolute
+        // per-entry/total caps plus the actual-inflated-bytes cap during
+        // extraction are what bound memory and disk use.
       }
       entries.push({
         name: name, isDirectory: isDirectory, method: method, crc: crc,
@@ -786,6 +906,13 @@
     }
     var nameLength = view.getUint16(offset + 26, true);
     var extraLength = view.getUint16(offset + 28, true);
+    // The local header must name the same entry as the central directory;
+    // a mismatch is a classic parser-differential smuggling trick.
+    var localName = new TextDecoder("utf-8", { fatal: false })
+      .decode(bytes.subarray(offset + 30, offset + 30 + nameLength));
+    if (localName !== entry.name) {
+      throw new Error("Entry \"" + entry.name + "\" has a mismatched local header name and was rejected.");
+    }
     var dataStart = offset + 30 + nameLength + extraLength;
     var dataEnd = dataStart + entry.compressedSize;
     if (dataEnd > bytes.length) throw new Error("Entry \"" + entry.name + "\" extends beyond the archive.");
@@ -911,6 +1038,8 @@
           label = "Comment (COM)";
           result.fields["Comment"] = new TextDecoder().decode(payload).slice(0, 200);
         } else if (marker === 0xe2 && ascii(payload, 0, 11) === "ICC_PROFILE") label = "ICC color profile (APP2)";
+        else if (marker === 0xe2) label = "Multi-picture / extension data (APP2)";
+        else if (marker === 0xe0 && ascii(payload, 0, 4) === "JFXX") label = "JFIF extension thumbnail (APP0)";
         else if (marker >= 0xe0 && marker <= 0xef) label = "APP" + (marker - 0xe0) + " segment";
         if (label) result.blocks.push({ name: label, bytes: length + 2 });
         offset += 2 + length;
@@ -945,6 +1074,9 @@
           result.blocks.push({ name: "Modification time (tIME)", bytes: chunkLength + 12 });
         } else if (chunkType === "iCCP") {
           result.blocks.push({ name: "ICC color profile (iCCP)", bytes: chunkLength + 12 });
+        } else if (["IHDR","PLTE","IDAT","IEND","tRNS","gAMA","cHRM","sRGB","sBIT",
+                    "bKGD","pHYs","hIST","sPLT","acTL","fcTL","fdAT"].indexOf(chunkType) === -1) {
+          result.blocks.push({ name: "Unknown chunk (" + chunkType + ")", bytes: chunkLength + 12 });
         }
         pos += 12 + chunkLength;
         if (chunkType === "IEND") break;
@@ -962,6 +1094,9 @@
           Object.assign(result.fields, readExifFields(chunkData));
         } else if (fourcc === "XMP ") result.blocks.push({ name: "XMP chunk", bytes: chunkSize + 8 });
         else if (fourcc === "ICCP") result.blocks.push({ name: "ICC color profile (ICCP)", bytes: chunkSize + 8 });
+        else if (["VP8 ","VP8L","VP8X","ALPH","ANIM","ANMF"].indexOf(fourcc) === -1) {
+          result.blocks.push({ name: "Unknown chunk (" + fourcc.trim() + ")", bytes: chunkSize + 8 });
+        }
         cursor += 8 + chunkSize + (chunkSize % 2);
       }
     } else {
@@ -998,7 +1133,12 @@
         var segment = bytes.subarray(offset, offset + 2 + length);
         var payload = bytes.subarray(offset + 4, offset + 2 + length);
         var isIcc = marker === 0xe2 && ascii(payload, 0, 11) === "ICC_PROFILE";
-        var drop = marker === 0xe1 || marker === 0xed || marker === 0xfe ||
+        var jfifThumb = marker === 0xe0 && (ascii(payload, 0, 4) === "JFXX" ||
+          (ascii(payload, 0, 4) === "JFIF" && payload.length >= 12 && (payload[10] > 0 || payload[11] > 0)));
+        // APP2 non-ICC (multi-picture extensions) can embed extra images and
+        // metadata, so it is dropped like every other APPn block.
+        var drop = marker === 0xe1 || marker === 0xed || marker === 0xfe || jfifThumb ||
+          (marker === 0xe2 && !isIcc) ||
           (marker >= 0xe3 && marker <= 0xef) || (isIcc && !keepIcc);
         if (drop) removed.push("JPEG segment 0xFF" + marker.toString(16).toUpperCase());
         else parts.push(segment);
@@ -1015,8 +1155,10 @@
         var chunkLength = view.getUint32(pos, false);
         var chunkType = ascii(bytes, pos + 4, 4);
         if (pos + 12 + chunkLength > bytes.length) break;
-        var dropChunk = ["eXIf", "tEXt", "zTXt", "iTXt", "tIME"].indexOf(chunkType) !== -1 ||
-          (chunkType === "iCCP" && !keepIcc);
+        // Allowlist: unknown ancillary chunks can carry arbitrary metadata.
+        var keepChunk = ["IHDR","PLTE","IDAT","IEND","tRNS","gAMA","cHRM","sRGB","sBIT",
+          "bKGD","pHYs","hIST","sPLT","acTL","fcTL","fdAT"].indexOf(chunkType) !== -1;
+        var dropChunk = !keepChunk && !(chunkType === "iCCP" && keepIcc);
         if (dropChunk) removed.push("PNG " + chunkType + " chunk");
         else pngParts.push(bytes.subarray(pos, pos + 12 + chunkLength));
         pos += 12 + chunkLength;
@@ -1034,7 +1176,8 @@
         var chunkSize = riffView.getUint32(cursor + 4, true);
         var padded = chunkSize + (chunkSize % 2);
         if (cursor + 8 + padded > bytes.length) break;
-        var dropWebp = fourcc === "EXIF" || fourcc === "XMP " || (fourcc === "ICCP" && !keepIcc);
+        var keepWebp = ["VP8 ", "VP8L", "VP8X", "ALPH", "ANIM", "ANMF"].indexOf(fourcc) !== -1;
+        var dropWebp = !keepWebp && !(fourcc === "ICCP" && keepIcc);
         if (dropWebp) removed.push("WebP " + fourcc.trim() + " chunk");
         else {
           if (fourcc === "VP8X") vp8xIndex = webpParts.length;
@@ -1099,6 +1242,10 @@
     buildZip: buildZip,
     parseZipDirectory: parseZipDirectory,
     extractZipEntry: extractZipEntry,
+    parseImageDimensions: parseImageDimensions,
+    isAnimatedImage: isAnimatedImage,
+    jpegUsesCmyk: jpegUsesCmyk,
+    decodeTextBytes: decodeTextBytes,
     parseImageMetadata: parseImageMetadata,
     stripImageMetadata: stripImageMetadata,
     concatBytes: concatBytes

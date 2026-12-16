@@ -1,7 +1,7 @@
 /* FileForge offline shell cache by A.R.J. Caches only the app package;
    user files are never cached, stored, or transmitted. */
 "use strict";
-var CACHE = "fileforge-shell-v2";
+var CACHE = "fileforge-shell-v3";
 var SHELL = [
   "./",
   "index.html",
@@ -10,7 +10,11 @@ var SHELL = [
   "pro.js",
   "guide.js",
   "app.js",
-  "manifest.webmanifest",
+  "manifest.webmanifest"
+];
+/* Icons are optional: one missing binary must not fail the whole offline
+   install (cache.addAll is all-or-nothing). */
+var OPTIONAL = [
   "icon.svg",
   "icon-96.png",
   "icon-192.png",
@@ -21,8 +25,13 @@ var SHELL = [
 ];
 self.addEventListener("install", function (event) {
   event.waitUntil(
-    caches.open(CACHE).then(function (cache) { return cache.addAll(SHELL); })
-      .then(function () { return self.skipWaiting(); })
+    caches.open(CACHE).then(function (cache) {
+      return cache.addAll(SHELL).then(function () {
+        return Promise.allSettled(OPTIONAL.map(function (asset) {
+          return cache.add(asset);
+        }));
+      });
+    }).then(function () { return self.skipWaiting(); })
   );
 });
 self.addEventListener("activate", function (event) {

@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- Hardening pass: pre-decode 80-megapixel header check, animated
+  GIF/WebP/APNG frame-loss warnings, CMYK and ICC conversion warnings kept
+  on each result line, metadata cleaning now also drops multi-picture
+  APP2 data, JFIF thumbnails, and unknown PNG/WebP chunks (allowlist),
+  ZIP local/central header name mismatch rejection, UTF-16 and legacy
+  Windows-1252 text decoding with reported encoding, CSV type inference
+  no longer rounds unsafe integers, chunked hash reading with progress
+  and cancellation, per-entry ZIP extraction errors, storage-failure
+  warnings, settings reset no longer discards running jobs, optional
+  icon caching in the offline shell (`fileforge-shell-v3`), and the
+  Windows package now ships every manifest icon. Heavy-volume stress
+  checks added in `tests/stress.mjs`.
+
 - Pro and Support path: clear in-app Pro & Support screen, entitlement and
   feature-flag architecture (`pro.js`), and local license-key activation
   with format/checksum validation, masked-key display, deactivation, and a

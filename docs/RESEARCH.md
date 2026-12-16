@@ -6,17 +6,16 @@ is only the implementation that both native shells bundle.
 
 ## Competitors and the gap
 
-- Upload-based converters (Convertio, CloudConvert, iLovePDF, Smallpdf)
-  support hundreds of formats because server codec farms do the work, but
+- Upload-based online converters support hundreds of formats because server codec farms do the work, but
   files leave the device, free tiers cap file size, count, or minutes, and
   retention windows apply. That model is rejected for FileForge: privacy
   and offline operation are the product.
-- Local-first tools (Squoosh for images, Stirling-PDF self-hosted, BentoPDF)
-  prove on-device processing is viable, but each covers one category.
+- Local-first single-category tools prove on-device processing is viable,
+  but each covers one category.
   FileForge combines images, PDF pages, text/data, ZIP, hashing, and
   metadata in one installable app with no account and no uploads.
-- Desktop suites (PDF24 Creator, 7-Zip, ExifTool) are powerful but split
-  across programs and platforms. FileForge targets the common, safe subset
+- Desktop utility suites are powerful but split across programs and
+  platforms. FileForge targets the common, safe subset
   in one consistent Android and Windows app.
 
 ## Image codecs (honest limits)
@@ -29,13 +28,14 @@ is only the implementation that both native shells bundle.
   older WebView engines.
 - Decoding uses `createImageBitmap` with `imageOrientation: "from-image"`
   so camera orientation is baked into pixels; fallback is an `Image`
-  element. Animated GIF/WebP decode to the first frame only — stated in
-  the UI rather than hidden.
+  element. Animated GIF/WebP/APNG decode to the first frame only — detected from
+  the container and warned on the result line rather than hidden.
 - AVIF/HEIC/TIFF encoding and any video/audio conversion would require
   large WASM codec bundles (for example libwebp/libavif/ffmpeg builds) with
   heavy memory and battery cost on phones. Decision: not bundled, not
   claimed. The guide states this explicitly.
-- Decoded-pixel cap (80 MP output, 320 MP input guard) prevents a small
+- Decoded-pixel cap (80 MP, checked from the image header before decode)
+  prevents a small
   compressed file from exhausting memory when decoded.
 
 ## PDF feasibility
@@ -62,7 +62,7 @@ is only the implementation that both native shells bundle.
   duplicate names, encrypted entries, unsupported methods, ZIP64 and
   multi-disk archives, and decompression bombs. Defenses: validate every
   entry name and type, cap entry count, per-entry and total uncompressed
-  size, and expansion ratio, cap actual inflated bytes while streaming
+  size caps, cap actual inflated bytes while streaming
   (headers can lie), and verify CRC-32 and declared size after inflation.
 
 ## Metadata

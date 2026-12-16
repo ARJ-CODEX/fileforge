@@ -223,13 +223,21 @@ test("ZIP rejects symlinks, duplicates, encryption, and bad methods", () => {
   ])), /unsupported compression/);
 });
 
-test("ZIP rejects declared zip bombs by size and ratio", () => {
+test("ZIP rejects declared zip bombs by absolute size caps", async () => {
   assert.throws(() => Core.parseZipDirectory(craftZip([
     { name: "bomb.bin", data: enc("tiny"), compressedSize: 4, uncompressedSize: 500 * 1024 * 1024 }
   ])), /per-entry limit|decompression bomb/);
-  assert.throws(() => Core.parseZipDirectory(craftZip([
+  // A lying header within absolute caps is caught at extraction by the
+  // actual-inflated-size check, while legitimately compressible data with
+  // an extreme ratio (which FileForge itself creates) stays extractable.
+  const lying = craftZip([
     { name: "ratio.bin", data: enc("tiny"), compressedSize: 100, uncompressedSize: 50 * 1024 * 1024 }
-  ])), /decompression bomb/);
+  ]);
+  const lyingDir = Core.parseZipDirectory(lying);
+  await assert.rejects(() => Core.extractZipEntry(lying, lyingDir.entries[0]), /corrupt|beyond|CRC/);
+  const zeros = await Core.buildZip([{ name: "zeros.bin", data: new Uint8Array(5 * 1024 * 1024) }], {});
+  const zerosDir = Core.parseZipDirectory(zeros);
+  assert.equal((await Core.extractZipEntry(zeros, zerosDir.entries[0])).length, 5 * 1024 * 1024);
   const many = Array.from({ length: Core.LIMITS.maxZipEntries + 1 },
     (_, i) => ({ name: `f${i}.txt`, data: enc("x") }));
   assert.throws(() => Core.parseZipDirectory(craftZip(many)), /safety limit/);
@@ -454,7 +462,7 @@ test("no network calls or tracking in app code", () => {
     assert.doesNotMatch(source, /https?:\/\//, `${file} must not reference remote URLs`);
   }
   const sw = read("sw.js");
-  assert.match(sw, /fileforge-shell-v2/);
+  assert.match(sw, /fileforge-shell-v3/);
   assert.match(sw, /"pro\.js"/);
 });
 
@@ -668,4 +676,94 @@ test("Pro module is packaged for Android, Windows, offline shell, and CI", () =>
   }
   assert.match(read("README.md"), /FF-PRO-XXXX-XXXX-XXXX-XXXX/);
   assert.match(read("GUIDE.md"), /Deactivate/);
+});
+
+/* ---------- hardening regressions (MiniMax hypothesis verification) ---------- */
+
+test("header dimensions parsed pre-decode for PNG/GIF/WebP/JPEG", () => {
+  assert.deepEqual(Core.parseImageDimensions(pngWithText()), { width: 2, height: 3 });
+  const gif = new Uint8Array([...enc("GIF89a"), 0x40, 0x01, 0xc8, 0x00, 0, 0, 0]);
+  assert.deepEqual(Core.parseImageDimensions(gif), { width: 320, height: 200 });
+  const vp8x = new Uint8Array(30);
+  vp8x.set(enc("RIFF"), 0); vp8x.set(enc("WEBP"), 8); vp8x.set(enc("VP8X"), 12);
+  vp8x[24] = 0xff; vp8x[25] = 0x03; // width-1 = 1023
+  vp8x[27] = 0xff; vp8x[28] = 0x01; // height-1 = 511
+  assert.deepEqual(Core.parseImageDimensions(vp8x), { width: 1024, height: 512 });
+  const jpeg = new Uint8Array([0xff,0xd8, 0xff,0xc0, 0,17, 8, 0x04,0x38, 0x07,0x80, 3, 1,0x22,0, 2,0x11,1, 3,0x11,1, 0xff,0xd9]);
+  assert.deepEqual(Core.parseImageDimensions(jpeg), { width: 1920, height: 1080 });
+});
+
+test("animated WebP and APNG are detected for frame-loss warnings", () => {
+  const chunk = (fourcc, data) => {
+    const header = new Uint8Array(8); header.set(enc(fourcc), 0);
+    new DataView(header.buffer).setUint32(4, data.length, true);
+    return Core.concatBytes([header, data, data.length % 2 ? new Uint8Array([0]) : new Uint8Array(0)]);
+  };
+  const body = Core.concatBytes([chunk("VP8X", new Uint8Array(10)), chunk("ANIM", new Uint8Array(6))]);
+  const header = new Uint8Array(12); header.set(enc("RIFF"), 0);
+  new DataView(header.buffer).setUint32(4, 4 + body.length, true); header.set(enc("WEBP"), 8);
+  assert.equal(Core.isAnimatedImage(Core.concatBytes([header, body])), true);
+  const apng = Core.concatBytes([
+    new Uint8Array([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]),
+    pngChunk("IHDR", new Uint8Array(13)), pngChunk("acTL", new Uint8Array(8)),
+    pngChunk("IDAT", new Uint8Array([1])), pngChunk("IEND", new Uint8Array(0))]);
+  assert.equal(Core.isAnimatedImage(apng), true);
+  assert.equal(Core.isAnimatedImage(pngWithText()), false);
+});
+
+test("metadata clean drops MPF APP2, unknown PNG and WebP chunks", () => {
+  const mpf = [...enc("MP Extension\0secret")];
+  const jpeg = new Uint8Array([0xff,0xd8, 0xff,0xe2, 0, mpf.length+2, ...mpf,
+    0xff,0xda, 0,8, 1,1,0,0,0x3f,0, 0x12, 0xff,0xd9]);
+  assert.equal(Core.parseImageMetadata(jpeg).hasMetadata, true);
+  const cleanedJpeg = Core.stripImageMetadata(jpeg);
+  assert.equal(Core.parseImageMetadata(cleanedJpeg.data).hasMetadata, false);
+  assert.ok(!new TextDecoder().decode(cleanedJpeg.data).includes("secret"));
+
+  const png = Core.concatBytes([
+    new Uint8Array([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]),
+    pngChunk("IHDR", new Uint8Array(13)),
+    pngChunk("prVt", enc("hidden-location-data")),
+    pngChunk("IDAT", new Uint8Array([1,2,3])), pngChunk("IEND", new Uint8Array(0))]);
+  assert.equal(Core.parseImageMetadata(png).hasMetadata, true);
+  const cleanedPng = Core.stripImageMetadata(png);
+  assert.equal(Core.parseImageMetadata(cleanedPng.data).hasMetadata, false);
+  assert.ok(!new TextDecoder().decode(cleanedPng.data).includes("hidden-location"));
+});
+
+test("text decoding handles UTF-16, BOM, legacy bytes, rejects binary", () => {
+  const utf16 = new Uint8Array([0xff,0xfe, 104,0, 105,0]);
+  assert.deepEqual(Core.decodeTextBytes(utf16), { text: "hi", encoding: "UTF-16LE" });
+  assert.equal(Core.decodeTextBytes(new Uint8Array([0xef,0xbb,0xbf,104,105])).text, "hi");
+  const legacy = Core.decodeTextBytes(new Uint8Array([0x63,0x61,0x66,0xe9]));
+  assert.equal(legacy.text, "café");
+  assert.match(legacy.encoding, /1252/);
+  assert.throws(() => Core.decodeTextBytes(new Uint8Array([65,0,66])), /NUL/);
+});
+
+test("CSV type inference never rounds unsafe integers", () => {
+  const out = JSON.parse(Core.csvToJson("id,score\n9007199254740993,42", { inferTypes: true }));
+  assert.equal(out[0].id, "9007199254740993");
+  assert.equal(out[0].score, 42);
+});
+
+test("ZIP local/central name mismatch is rejected", async () => {
+  const bytes = await Core.buildZip([{ name: "good.txt", data: enc("hello world hello") }], { compress: false });
+  const tampered = new Uint8Array(bytes);
+  tampered[30] = 0x58; // local header name first byte: good.txt -> Xood.txt
+  const directory = Core.parseZipDirectory(tampered);
+  await assert.rejects(() => Core.extractZipEntry(tampered, directory.entries[0]), /mismatched local/);
+});
+
+test("service worker caches icons optionally, desktop ships manifest icons", () => {
+  const sw = read("sw.js");
+  assert.match(sw, /allSettled/);
+  assert.match(sw, /OPTIONAL/);
+  const desktop = JSON.parse(read("desktop/package.json"));
+  const manifest = JSON.parse(read("manifest.webmanifest"));
+  for (const icon of manifest.icons) {
+    if (icon.src.endsWith(".png")) {
+      assert.ok(desktop.build.files.includes("../" + icon.src), icon.src + " in Windows package");
+    }
+  }
 });

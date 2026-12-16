@@ -47,7 +47,10 @@ and can be downloaded one by one or together as a ZIP.
 
 - JPEG has no transparency; transparent areas are filled with the
   background color you choose.
-- Animated GIF or WebP images keep only the first frame.
+- Animated GIF, WebP, or PNG (APNG) images keep only the first frame; the
+  result line warns when animation was dropped. CMYK JPEGs are converted
+  to RGB and may shift color slightly, and an embedded ICC profile is not
+  carried into converted files; both are reported on the result line.
 - Re-encoding removes EXIF and GPS metadata and bakes camera orientation
   into the pixels.
 - If this device cannot encode the selected format (some devices cannot
@@ -107,7 +110,9 @@ For safety, extraction rejects:
 - encrypted entries and unsupported compression methods;
 - ZIP64 and multi-disk archives;
 - archives that declare, or actually inflate beyond, the safety limits
-  (1,000 entries, 100 MB per entry, 300 MB total, 200:1 expansion ratio).
+  (1,000 entries, 100 MB per entry, 300 MB total uncompressed). Absolute
+  caps are used instead of an expansion-ratio rule, so legitimately
+  compressible files are not rejected.
 
 Every extracted file must pass its CRC-32 checksum and match its declared
 size, or extraction of that entry fails with an explanation.

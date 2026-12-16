@@ -21,7 +21,9 @@
     "productName": "FileForge",
     "copyright": "Copyright A.R.J. All rights reserved.",
     "asar": true,
-    "directories": { "output": "dist" },
+    "directories": {
+      "output": "dist"
+    },
     "files": [
       "main.js",
       "preload.js",
@@ -44,12 +46,26 @@
       "../vendor/pdf-lib.LICENSE.md",
       "../LICENSE",
       "../GUIDE.md",
-      "../THIRD_PARTY_NOTICES.md"
+      "../THIRD_PARTY_NOTICES.md",
+      "../icon-48.png",
+      "../icon-72.png",
+      "../icon-144.png",
+      "../icon-180.png"
     ],
     "win": {
       "target": [
-        { "target": "nsis", "arch": ["x64"] },
-        { "target": "portable", "arch": ["x64"] }
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
       ],
       "icon": "icon.ico",
       "artifactName": "FileForge-${version}-${arch}.${ext}"

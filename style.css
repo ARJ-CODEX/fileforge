@@ -59,7 +59,7 @@ button { cursor: pointer; }
 .brand:hover { transform: translateY(-1px); }
 .brand img { border-radius: 12px; }
 .brand-text strong { display: block; font-size: 1.25rem; letter-spacing: 0.02em; color: var(--gold-light); }
-.brand-text small { color: var(--muted); letter-spacing: 0.14em; font-size: 0.68rem; text-transform: uppercase; white-space: nowrap; }
+.brand-text small { color: var(--muted); letter-spacing: 0.14em; font-size: 0.78rem; text-transform: uppercase; white-space: nowrap; }
 .topbar-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
 .offline-badge {
   color: var(--gold-light); border: 1px solid rgba(212, 175, 55, 0.45);

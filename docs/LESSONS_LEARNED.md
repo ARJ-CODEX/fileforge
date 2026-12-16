@@ -87,6 +87,23 @@ Recorded during the 1.0.0 build for reuse in later FORGE apps.
   Windows `files`, and CI syntax checks; tests now assert each list contains
   it so a future module cannot silently ship missing from one platform.
 
+- **Allowlist metadata containers.** Denylists leaked multi-picture APP2
+  blocks and unknown PNG/WebP chunks, which can embed extra images or
+  arbitrary data. Cleaning now keeps only known picture/color chunks, and
+  inspection reports unknown blocks so verification stays honest. The same
+  parser-differential thinking applies to ZIP: local and central header
+  names must match.
+- **Check dimensions before decode.** A decoded-bitmap cap checked after
+  decode is too late for memory and had drifted to 4x the documented
+  limit. Parse PNG/GIF/WebP/JPEG headers first and enforce one number
+  everywhere: docs, UI, and code.
+- **Warnings belong on the result, not the progress line.** Transient
+  progress text is overwritten by the next file; per-output notes keep
+  animation-loss, CMYK, and ICC warnings attached to the file they affect.
+- **Optional assets must not fail offline install.** `cache.addAll` is
+  all-or-nothing, so icons cache individually with `allSettled` while the
+  code shell stays mandatory.
+
 ## Platform limitations to remember
 
 - Android release signing and Windows code signing need owner-held keys;

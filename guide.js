@@ -13,7 +13,7 @@
       title: "Images: convert, resize, compress",
       paragraphs: [
         "Add JPEG, PNG, WebP, or GIF images, choose JPEG, PNG, or WebP output, set quality, and optionally limit the longest side, scale by percent, set exact dimensions, or aim for a target file size. Results show the size change for every file and can be downloaded one by one or together as a ZIP.",
-        "JPEG has no transparency, so transparent areas are filled with the background color you choose. Animated GIF or WebP images keep only the first frame. Re-encoding removes EXIF and GPS metadata. If this device cannot encode the selected format, FileForge reports that instead of silently saving a different format with a misleading name."
+        "JPEG has no transparency, so transparent areas are filled with the background color you choose. Animated GIF, WebP, or PNG (APNG) images keep only the first frame, and the result line warns when animation was dropped. CMYK JPEGs convert to RGB with a possible slight color shift, and embedded ICC profiles are not carried into converted files; both are reported per file. Re-encoding removes EXIF and GPS metadata. If this device cannot encode the selected format, FileForge reports that instead of silently saving a different format with a misleading name."
       ]
     },
     {
