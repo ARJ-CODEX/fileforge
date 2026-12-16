@@ -44,20 +44,26 @@
 
   function sanitizeFilename(name, fallback) {
     var clean = String(name == null ? "" : name)
-      .replace(/[\u0000-\u001f\u007f]/g, "")
+      // Strip controls and Unicode bidi/zero-width spoofing characters, so a
+      // hostile name cannot visually disguise its real extension.
+      .replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]/g, "")
       .replace(/[\\/:*?"<>|]/g, "-")
       .replace(/^\.+/, "")
       .replace(/\s+/g, " ")
-      .trim();
+      .trim()
+      .replace(/[. ]+$/, ""); // Windows silently strips trailing dots/spaces
     if (!clean || clean === "." || clean === "..") clean = fallback || "file";
-    // Windows reserved device names.
-    if (/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i.test(clean)) clean = "_" + clean;
     if (clean.length > 180) {
       var dot = clean.lastIndexOf(".");
       var ext = dot > 0 ? clean.slice(dot) : "";
-      clean = clean.slice(0, 180 - ext.length) + ext;
+      // A hostile over-long "extension" must not defeat the length cap.
+      if (ext.length > 32) ext = "";
+      clean = (clean.slice(0, 180 - ext.length) + ext).replace(/[. ]+$/, "");
+      if (!clean) clean = fallback || "file";
     }
-    return clean;
+    // Windows reserved device names (checked after truncation too).
+    if (/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i.test(clean)) clean = "_" + clean;
+    return clean.slice(0, 180);
   }
 
   function baseName(name) {
@@ -78,8 +84,10 @@
     var dot = clean.lastIndexOf(".");
     var stem = dot > 0 ? clean.slice(0, dot) : clean;
     var ext = dot > 0 ? clean.slice(dot) : "";
+    if (ext.length > 32) { stem = clean; ext = ""; }
     for (var i = 2; i < 10000; i += 1) {
-      var candidate = stem + " (" + i + ")" + ext;
+      var suffix = " (" + i + ")" + ext;
+      var candidate = stem.slice(0, Math.max(1, 180 - suffix.length)) + suffix;
       if (!taken.has(candidate.toLowerCase())) { taken.add(candidate.toLowerCase()); return candidate; }
     }
     throw new Error("Too many files with the same name.");
@@ -417,8 +425,12 @@
     return rows.map(function (row) {
       return row.map(function (cell) {
         var value = cell == null ? "" : String(cell);
-        // Neutralize spreadsheet formula injection in exported CSV.
-        if (/^[=+\-@\t\r]/.test(value)) value = "'" + value;
+        // Neutralize spreadsheet formula injection in exported CSV, but keep
+        // plain signed numbers (for example -5.25) as numbers: escaping them
+        // silently turned numeric data into text in spreadsheets. A formula
+        // hidden behind leading whitespace is still neutralized.
+        var plainNumber = /^ *[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/.test(value);
+        if (!plainNumber && /^[\t\r ]*[=+\-@\t\r]/.test(value)) value = "'" + value;
         if (value.indexOf(delim) !== -1 || /["\r\n]/.test(value)) {
           return '"' + value.replace(/"/g, '""') + '"';
         }
@@ -432,13 +444,13 @@
     var rows = parseCsv(text, opts.delimiter);
     if (rows.length === 0) return "[]";
     var headers = rows[0].map(function (h, idx) { return h.trim() || "column_" + (idx + 1); });
-    var seen = {};
+    var seen = Object.create(null);
     headers = headers.map(function (h) {
       if (seen[h]) { seen[h] += 1; return h + "_" + seen[h]; }
       seen[h] = 1; return h;
     });
     var records = rows.slice(1).map(function (row) {
-      var record = {};
+      var record = Object.create(null); // a "__proto__" header stays data
       headers.forEach(function (header, idx) {
         var value = idx < row.length ? row[idx] : "";
         record[header] = opts.inferTypes ? inferValue(value) : value;
@@ -817,7 +829,13 @@
     if (eocd === -1) throw new Error("No ZIP end-of-central-directory record was found. The file is not a valid ZIP archive.");
     var disk = view.getUint16(eocd + 4, true);
     var centralDisk = view.getUint16(eocd + 6, true);
+    var countThisDisk = view.getUint16(eocd + 8, true);
     var count = view.getUint16(eocd + 10, true);
+    var commentLength = view.getUint16(eocd + 20, true);
+    if (eocd + 22 + commentLength !== bytes.length) {
+      throw new Error("The ZIP end record does not match the file length; the archive is corrupt or has trailing data.");
+    }
+    if (countThisDisk !== count) throw new Error("Multi-disk ZIP archives are not supported.");
     var centralSize = view.getUint32(eocd + 12, true);
     var centralOffset = view.getUint32(eocd + 16, true);
     if (disk !== 0 || centralDisk !== 0) throw new Error("Multi-disk ZIP archives are not supported.");
@@ -827,7 +845,7 @@
     if (count > LIMITS.maxZipEntries) {
       throw new Error("The archive declares " + count + " entries; the safety limit is " + LIMITS.maxZipEntries + ".");
     }
-    if (centralOffset + centralSize > bytes.length) throw new Error("The ZIP central directory points outside the file.");
+    if (centralOffset + centralSize > eocd) throw new Error("The ZIP central directory points outside the file.");
 
     var decoder = new TextDecoder("utf-8", { fatal: false });
     var entries = [];
@@ -903,6 +921,20 @@
     var offset = entry.localOffset;
     if (offset + 30 > bytes.length || view.getUint32(offset, true) !== 0x04034b50) {
       throw new Error("Entry \"" + entry.name + "\" has a corrupt local header.");
+    }
+    var localFlags = view.getUint16(offset + 6, true);
+    var localMethod = view.getUint16(offset + 8, true);
+    var localCompressed = view.getUint32(offset + 18, true);
+    var localUncompressed = view.getUint32(offset + 22, true);
+    if (localFlags & 0x0001) throw new Error("Entry \"" + entry.name + "\" is encrypted in its local header and was rejected.");
+    if (localMethod !== entry.method) {
+      throw new Error("Entry \"" + entry.name + "\" has a mismatched local compression method and was rejected.");
+    }
+    // Sizes may be zero in the local header when a data descriptor is used;
+    // when present they must agree with the central directory.
+    if ((localCompressed && localCompressed !== entry.compressedSize) ||
+        (localUncompressed && localUncompressed !== entry.uncompressedSize)) {
+      throw new Error("Entry \"" + entry.name + "\" has mismatched local sizes and was rejected.");
     }
     var nameLength = view.getUint16(offset + 26, true);
     var extraLength = view.getUint16(offset + 28, true);
@@ -1123,8 +1155,22 @@
       while (offset + 4 <= bytes.length) {
         if (bytes[offset] !== 0xff) break;
         var marker = bytes[offset + 1];
-        if (marker === 0xda || marker === 0xd9) {
-          parts.push(bytes.subarray(offset));
+        if (marker === 0xd9) {
+          parts.push(bytes.subarray(offset, offset + 2));
+          copiedRest = true;
+          break;
+        }
+        if (marker === 0xda) {
+          // Copy the scan only up to the real end-of-image marker. Anything
+          // appended after EOI (a classic hiding place for payloads and
+          // metadata) is dropped, never carried into the cleaned file.
+          var end = -1;
+          for (var scan = offset + 2; scan + 1 < bytes.length; scan += 1) {
+            if (bytes[scan] === 0xff && bytes[scan + 1] === 0xd9) { end = scan + 2; break; }
+            if (bytes[scan] === 0xff && bytes[scan + 1] === 0x00) scan += 1;
+          }
+          if (end === -1) throw new Error("This JPEG has no end-of-image marker; metadata cleaning was stopped to avoid corrupting it.");
+          parts.push(bytes.subarray(offset, end));
           copiedRest = true;
           break;
         }

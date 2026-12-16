@@ -88,6 +88,7 @@
       paragraphs: [
         "Android: the APK needs no special permissions; files are chosen through the system picker and results are saved through the system download flow. Windows: the installer adds Start menu and optional desktop shortcuts; the portable build runs without installation. Both builds work fully offline after installation."
       ]
-    }
+    },
+    { title: "Bug reports and contributor credit", paragraphs: ["A person who submits a valid bug report that A.R.J verifies may opt in to public credit as a development contributor. With explicit consent, the chosen display name and GitHub profile may be listed in CONTRIBUTORS.md and linked from the README or guide.", "Credit is never added without both verification and consent. Reporters may remain anonymous or use a pseudonym. Do not include passwords, API keys, private files, personal data, or unredacted security details in a public report. Duplicate, spam, self-promotional, abusive, or unverifiable reports are not eligible for credit.", "Contributor credit is recognition only. It does not transfer ownership, copyright, licensing rights, payment rights, or project decision authority. A.R.J remains the owner of this app. A credited contributor may request correction or removal of their public credit. See CONTRIBUTING.md for the reporting and opt-in process."] }
   ];
 })(typeof window !== "undefined" ? window : globalThis);

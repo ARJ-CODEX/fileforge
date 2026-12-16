@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+
+- Added an opt-in contributor-credit policy for verified bug reporters, with consent, privacy, and anti-spam safeguards.
+- File-safety hardening: CSV export keeps plain negative numbers (for
+  example -5.25) numeric instead of escaping them into text, while real
+  formulas, including behind leading whitespace, stay neutralized. Filename
+  sanitization strips Unicode bidi spoofing characters, trailing dots, and
+  enforces the 180-character cap even with hostile over-long extensions.
+  A `__proto__` CSV header is kept as data. JPEG metadata cleaning drops
+  anything appended after the end-of-image marker. ZIP extraction rejects
+  trailing data and local/central header mismatches. Images-to-PDF enforces
+  the same pre-decode pixel cap as the Images tool. Narrow-screen grids can
+  no longer force horizontal overflow.
+
+## Unreleased
+
 - Hardening pass: pre-decode 80-megapixel header check, animated
   GIF/WebP/APNG frame-loss warnings, CMYK and ICC conversion warnings kept
   on each result line, metadata cleaning now also drops multi-picture

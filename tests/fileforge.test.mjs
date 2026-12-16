@@ -487,7 +487,9 @@ test("ZIP extraction caps actual inflated bytes when headers lie", async () => {
   const directory = Core.parseZipDirectory(honest);
   assert.equal(directory.entries[0].method, 8);
   const entry = { ...directory.entries[0], uncompressedSize: 1000 };
-  await assert.rejects(() => Core.extractZipEntry(honest, entry), /safety limit|inflated to/);
+  const lying = new Uint8Array(honest);
+  new DataView(lying.buffer).setUint32(22, 1000, true); // local header lies too
+  await assert.rejects(() => Core.extractZipEntry(lying, entry), /safety limit|inflated to/);
 });
 
 test("ZIP build and extract honour cancellation", async () => {
@@ -766,4 +768,54 @@ test("service worker caches icons optionally, desktop ships manifest icons", () 
       assert.ok(desktop.build.files.includes("../" + icon.src), icon.src + " in Windows package");
     }
   }
+});
+
+test("CSV export keeps plain negative numbers numeric, escapes real formulas", () => {
+  const csv = Core.stringifyCsv([["-5", "-5.25", "-.5", "-1e3", "+5", " -5",
+    "-2+2", "=2+2", " =2+2", "@cmd", "-", "- 5", "\t=2"]]);
+  assert.equal(csv, "-5,-5.25,-.5,-1e3,+5, -5,'-2+2,'=2+2,' =2+2,'@cmd,'-,'- 5,'\t=2\r\n");
+  const roundTrip = Core.parseCsv(Core.jsonToCsv(JSON.stringify([{ balance: -42.5, note: "-42.5 owed" }])));
+  assert.deepEqual(roundTrip[1], ["-42.5", "'-42.5 owed"]);
+});
+
+test("filename safety: length cap, bidi spoofing, trailing dots, unique names", () => {
+  assert.ok(Core.sanitizeFilename("x." + "y".repeat(300)).length <= 180);
+  assert.equal(Core.sanitizeFilename("a\u202egnp.exe"), "agnp.exe");
+  assert.equal(Core.sanitizeFilename("report.pdf...   "), "report.pdf");
+  const taken = new Set(["a".repeat(176) + ".png"]);
+  assert.ok(Core.uniqueName("a".repeat(176) + ".png", taken).length <= 180);
+});
+
+test("CSV to JSON keeps a __proto__ header as data", () => {
+  const out = JSON.parse(Core.csvToJson("__proto__,a\npolluted,1"));
+  assert.equal(out[0]["__proto__"], "polluted");
+  assert.equal({}.polluted, undefined);
+});
+
+test("metadata clean drops payload appended after JPEG end-of-image", () => {
+  const jpg = new Uint8Array([0xff, 0xd8,
+    0xff, 0xe1, 0, 8, 0x45, 0x78, 0x69, 0x66, 0, 0,
+    0xff, 0xda, 0, 8, 1, 1, 0, 0, 0x3f, 0,
+    0x11, 0xff, 0x00, 0x22, 0xff, 0xd9,
+    0x50, 0x4b, 0x03, 0x04, 1, 2, 3]);
+  const cleaned = Core.stripImageMetadata(jpg).data;
+  assert.deepEqual([...cleaned.slice(-2)], [0xff, 0xd9]);
+  assert.ok(!cleaned.includes(0x50), "appended ZIP payload must be dropped");
+});
+
+test("ZIP rejects trailing data and local/central method mismatch", async () => {
+  const bytes = await Core.buildZip([{ name: "good.txt", data: enc("hello world hello") }], { compress: false });
+  const trailing = new Uint8Array(bytes.length + 3);
+  trailing.set(bytes); trailing.set([1, 2, 3], bytes.length);
+  assert.throws(() => Core.parseZipDirectory(trailing), /trailing data|does not match/);
+  const tampered = new Uint8Array(bytes);
+  tampered[8] = 8; // local method deflate, central stays stored
+  const directory = Core.parseZipDirectory(tampered);
+  await assert.rejects(() => Core.extractZipEntry(tampered, directory.entries[0]), /mismatched local compression/);
+});
+
+test("narrow-screen grids cannot force horizontal overflow", () => {
+  const css = read("style.css");
+  assert.match(css, /minmax\(min\(240px, 100%\), 1fr\)/);
+  assert.match(css, /minmax\(min\(260px, 100%\), 1fr\)/);
 });

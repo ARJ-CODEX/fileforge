@@ -784,8 +784,23 @@
           var head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
           var detected = Core.sniffType(head);
           var embedded;
-          if (detected === "jpeg") embedded = await doc.embedJpg(await file.arrayBuffer());
-          else if (detected === "png") embedded = await doc.embedPng(await file.arrayBuffer());
+          if (detected === "jpeg" || detected === "png") {
+            // Enforce the same pre-decode pixel cap as the Images tool:
+            // embedding must not bypass it with a decompression bomb.
+            var probe = new Uint8Array(await file.slice(0, Math.min(file.size, 1024 * 1024)).arrayBuffer());
+            var headerDims = Core.parseImageDimensions(probe);
+            if (!headerDims || !headerDims.width || !headerDims.height ||
+                headerDims.width > Core.LIMITS.maxImageDimension ||
+                headerDims.height > Core.LIMITS.maxImageDimension ||
+                headerDims.width * headerDims.height > Core.LIMITS.maxImagePixels) {
+              throw new Error(Core.sanitizeFilename(file.name) +
+                " exceeds the image safety limit (" + (Core.LIMITS.maxImagePixels / 1000000) +
+                " megapixels) or its dimensions could not be verified.");
+            }
+            embedded = detected === "jpeg"
+              ? await doc.embedJpg(await file.arrayBuffer())
+              : await doc.embedPng(await file.arrayBuffer());
+          }
           else if (detected === "webp" || detected === "gif") {
             var converted = await convertImageFile(file, {
               format: "image/png", quality: 1, background: "#0b0b0f", resize: {}, targetBytes: 0

@@ -112,3 +112,10 @@ Recorded during the 1.0.0 build for reuse in later FORGE apps.
   aligned and re-verify the generated native projects after upgrades.
 - WebView encoder support varies by device; feature-detect at runtime
   (output-type verification) instead of assuming from the platform name.
+
+## Contributor credit policy
+
+- Verified bug reporters may opt in to public credit by chosen display name and GitHub profile.
+- Never publish contributor credit without both verification and explicit consent; anonymous and pseudonymous reporting must remain available.
+- Keep private data, secrets, and sensitive security details out of public reports and contributor entries.
+- Credit is recognition only and does not change A.R.J ownership, copyright, licensing, payment, or decision authority.
