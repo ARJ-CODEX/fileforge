@@ -1,0 +1,13 @@
+{
+  "name": "fileforge",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FileForge: offline file tools for Android and Windows by A.R.J.",
+  "author": "A.R.J",
+  "license": "SEE LICENSE IN LICENSE",
+  "scripts": {
+    "test": "node --test tests/fileforge.test.mjs",
+    "test:browser": "node tests/browser-check.mjs",
+    "stage:android": "node mobile/scripts/stage-web.mjs"
+  }
+}

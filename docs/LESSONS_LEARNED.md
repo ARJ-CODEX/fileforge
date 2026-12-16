@@ -1,0 +1,97 @@
+# FileForge Lessons Learned
+
+Recorded during the 1.0.0 build for reuse in later FORGE apps.
+
+## Decisions that worked
+
+- **Verify encoder output, never trust the request.** Canvas encoding
+  silently substitutes PNG for unsupported types. Checking `blob.type`
+  turns a silent mislabeled download into an honest, actionable error.
+- **Content sniffing beats extensions.** Every tool checks magic bytes
+  before processing, so a renamed executable or a PDF named `.png` is
+  rejected with the detected type instead of crashing a decoder.
+- **Parse the ZIP central directory, not local headers.** Streaming ZIP
+  writers leave sizes zero in local headers; the directory at the end of
+  the file is authoritative. Inflated bytes are still capped while
+  streaming because directory sizes can lie.
+- **Lossless metadata cleaning is container surgery.** Dropping JPEG
+  APP1/APP13/COM, PNG text/eXIf/tIME chunks, and WebP EXIF/XMP chunks (with
+  VP8X flag clearing and RIFF size fix) keeps pixels byte-identical —
+  better than re-encoding, which loses quality. Always re-parse the result
+  and warn about the EXIF orientation trap.
+- **Lazy-load the one heavy dependency.** pdf-lib is 513 KB; loading it
+  only when the PDF tool runs keeps startup and memory low for every other
+  tool, and the service worker caches it after first use for offline PDF
+  work in the packaged shell.
+- **Sequential queue with explicit cancellation.** One job at a time,
+  AbortController per job, checks between files and inside stream reads.
+  Finished outputs survive cancellation; nothing runs after close.
+- **Honest non-goals in the UI.** Stating "no video/audio, no OCR, no
+  encrypted PDFs" on the home screen and in the guide prevents the classic
+  converter-app failure of claiming formats that produce broken output.
+
+## Bugs and traps found while building
+
+- Pillow's `rounded_rectangle` rejects float coordinates in older versions
+  with a misleading "y1 must be greater than or equal to y0" error; cast to
+  `int` in icon generation scripts.
+- Maskable icon artwork drawn at document scale looks lost inside launcher
+  masks; the artwork must fill most of the 80% safe-zone circle while its
+  corners stay inside it. Verified with circle/squircle/rounded-square
+  proof renders at 300 px and framed renders at 96/64/48/32 px.
+- Final FileForge icon concept: three layered document sheets (red, gold,
+  black front sheet with a forge flame) squeezed by two inward compression
+  arrows — transforming/compressing documents at a glance. Flat 2D, FORGE
+  colors only, no white, transparent outside the frame.
+- A strict CSP (`style-src 'self'`) forbids inline `style` attributes;
+  progress-bar width is set through CSSOM (`element.style.width`), which
+  CSP allows, instead of markup.
+- ES modules and dynamic `import()` fail from `file://` in Electron, so the
+  shared package uses classic scripts and a UMD PDF engine loaded with a
+  script tag. The same package then runs unchanged in the Android shell
+  (https scheme), the Windows shell (file scheme), and tests (Node).
+- `output` element `for` attribute and label association need care for
+  accessibility validators; range inputs get explicit labels and outputs.
+
+## Testing notes
+
+- Hostile ZIP fixtures are crafted byte-by-byte in tests (traversal,
+  symlink external attributes, duplicates, encryption flag, bomb ratios)
+  rather than relying on sample files.
+- Metadata fixtures are synthesized (JPEG with EXIF GPS IFD, PNG with tEXt,
+  WebP with VP8X flags) so view/clean/verify behavior is deterministic.
+- Browser checks run the real app in headless Chromium at desktop and
+  phone sizes, drive the tools with generated files, and assert on queue
+  outputs, console errors, and horizontal overflow.
+
+## Pro and payment placeholders
+
+- **Entitlement is not availability.** The feature catalogue separates plan
+  entitlement from release status: planned Pro features are entitled on the
+  Pro plan yet `isFeatureEnabled` keeps them off for everyone until they are
+  built. That makes it impossible to sell or unlock a feature that does not
+  exist, and guarantees no current free tool can be gated by flipping a flag.
+- **Local key checks catch typos, not piracy.** The FF-PRO key checksum
+  (Crockford base32, no I/L/O/U) validates format on-device and stored state
+  is revalidated on every load, with corrupt/tampered state falling back to
+  free. It does not prove purchase; signed-key verification and a real
+  payment provider are required before charging, and the UI, README, and
+  guide all say so plainly.
+- **Never invent payment details.** Sponsor URL, crypto provider, checkout
+  URL, and wallets live as null/empty placeholders in one frozen config;
+  `paymentOptions()` derives availability from them, so the UI renders
+  disabled placeholders until the owner supplies verified values. A guessed
+  wallet address would lose user funds.
+- **New shell files must be packaged everywhere.** Adding `pro.js` required
+  the service-worker shell list plus a cache-version bump, Android staging,
+  Windows `files`, and CI syntax checks; tests now assert each list contains
+  it so a future module cannot silently ship missing from one platform.
+
+## Platform limitations to remember
+
+- Android release signing and Windows code signing need owner-held keys;
+  CI artifacts without them are test builds, and the guide must say so.
+- Capacitor and Electron majors move quickly; keep shell dependency majors
+  aligned and re-verify the generated native projects after upgrades.
+- WebView encoder support varies by device; feature-detect at runtime
+  (output-type verification) instead of assuming from the platform name.

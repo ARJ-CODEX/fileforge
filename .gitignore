@@ -1,0 +1,9 @@
+node_modules/
+mobile/www/
+mobile/android/
+desktop/dist/
+*.keystore
+*.jks
+key.properties
+.env
+.DS_Store
