@@ -103,7 +103,28 @@
   /* ---------- CRC-32 (IEEE 802.3) ---------- */
 
   var CRC_TABLE = null;
+  /* Optional Rust/WebAssembly accelerator (rust-core.js). Registered by
+     the app shell after the module loads; null means JavaScript only.
+     The Rust implementation is bit-identical and every failure falls
+     back to crc32Js, so results never depend on WebAssembly support. */
+  var rustCrc32 = null;
+  function setRustCore(impl) {
+    rustCrc32 = impl && typeof impl.crc32 === "function" ? impl.crc32 : null;
+    return !!rustCrc32;
+  }
+  function rustCoreActive() { return !!rustCrc32; }
   function crc32(bytes) {
+    if (rustCrc32 && bytes && bytes.length >= 65536) {
+      try {
+        var value = rustCrc32(bytes);
+        if (Number.isInteger(value) && value >= 0 && value <= 0xffffffff) {
+          return value >>> 0;
+        }
+      } catch (ignore) { /* fall through to the JavaScript reference */ }
+    }
+    return crc32Js(bytes);
+  }
+  function crc32Js(bytes) {
     if (!CRC_TABLE) {
       CRC_TABLE = new Int32Array(256);
       for (var n = 0; n < 256; n += 1) {
@@ -1270,6 +1291,9 @@
     uniqueName: uniqueName,
     toHex: toHex,
     crc32: crc32,
+    crc32Js: crc32Js,
+    setRustCore: setRustCore,
+    rustCoreActive: rustCoreActive,
     sniffType: sniffType,
     gifFrameCount: gifFrameCount,
     validateBatch: validateBatch,

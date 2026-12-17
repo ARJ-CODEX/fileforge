@@ -7,3 +7,4 @@ desktop/dist/
 key.properties
 .env
 .DS_Store
+rust/target/

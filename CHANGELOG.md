@@ -1,8 +1,18 @@
 # FileForge Changelog
 
+Official downloads: https://github.com/ARJ-CODEX/fileforge/releases
+
+## [1.0.2] - 2026-12-17
+
+- Back law: Back on the main screen and closing the desktop window now ask Stay or Exit first, with a clear warning when unsaved work or a running operation would be lost. Internal Back stays immediate unless a form has unsaved changes.
+
 ## Unreleased
 
-- Added a prominent Download section near the top of the README and guide with the current development version, honest platform availability, official GitHub Releases link, install steps, checksum guidance, signing status, and changelog link.
+- Added a Rust/WebAssembly CRC-32 core (`rust/`, `rust-core.wasm`) that accelerates ZIP integrity checks on large files, with the JavaScript implementation retained as a bit-identical fallback.
+
+## 1.0.1 — 2026-12-16
+
+- Added a prominent Download section near the top of the README and guide with version 1.0.1, honest platform availability, official GitHub Releases link, install steps, checksum guidance, signing status, and changelog link.
 
 
 - Added an opt-in contributor-credit policy for verified bug reporters, with consent, privacy, and anti-spam safeguards.
@@ -16,8 +26,6 @@
   trailing data and local/central header mismatches. Images-to-PDF enforces
   the same pre-decode pixel cap as the Images tool. Narrow-screen grids can
   no longer force horizontal overflow.
-
-## Unreleased
 
 - Hardening pass: pre-decode 80-megapixel header check, animated
   GIF/WebP/APNG frame-loss warnings, CMYK and ICC conversion warnings kept

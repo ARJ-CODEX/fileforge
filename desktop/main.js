@@ -80,6 +80,33 @@ function createWindow() {
   });
   mainWindow.webContents.on("will-attach-webview", (event) => event.preventDefault());
   mainWindow.on("closed", () => { mainWindow = null; });
+
+  /* Back law (2026-12-17): closing the window asks Stay/Exit in-app first,
+     with a warning when unsaved work or a running operation would be lost. */
+  {
+    const w = mainWindow;
+    let allowClose = false, exitPromptOpen = false;
+    w.on("close", (event) => {
+      if (allowClose) return;
+      event.preventDefault();
+      if (exitPromptOpen) return;
+      exitPromptOpen = true;
+      w.webContents.executeJavaScript(
+        "window.__arjRequestExit ? window.__arjRequestExit() : true")
+        .then((ok) => {
+          exitPromptOpen = false;
+          if (ok) { allowClose = true; if (!w.isDestroyed()) w.close(); }
+        })
+        .catch(() => {
+          exitPromptOpen = false; allowClose = true;
+          if (!w.isDestroyed()) w.close();
+        });
+    });
+    w.webContents.on("will-prevent-unload", (event) => {
+      if (allowClose) event.preventDefault();
+    });
+  }
+
   mainWindow.loadFile(path.join(appRoot(), "index.html"));
 }
 const singleInstance = app.requestSingleInstanceLock();

@@ -14,7 +14,7 @@ const MIME = {
   ".html": "text/html", ".css": "text/css", ".js": "text/javascript",
   ".json": "application/json", ".webmanifest": "application/manifest+json",
   ".png": "image/png", ".svg": "image/svg+xml", ".ico": "image/x-icon",
-  ".md": "text/markdown"
+  ".md": "text/markdown", ".wasm": "application/wasm"
 };
 const server = http.createServer((req, res) => {
   const urlPath = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
@@ -366,6 +366,22 @@ try {
     return (registration ? 'registered' : 'none') + ':' + keys.join(',');
   })()`);
   check("service worker registered with shell cache", /registered:.*fileforge-shell/.test(swState), swState);
+
+  // Rust/WebAssembly CRC-32 accelerator loads under the app CSP and
+  // agrees with the JavaScript reference on a large buffer.
+  const rustState = await evaluate(`(async () => {
+    for (let i = 0; i < 40 && !window.FileForgeCore.rustCoreActive(); i += 1) {
+      await new Promise((r) => setTimeout(r, 250));
+    }
+    const bytes = new Uint8Array(200000);
+    for (let i = 0; i < bytes.length; i += 1) bytes[i] = (i * 31) & 0xff;
+    return {
+      active: window.FileForgeCore.rustCoreActive(),
+      match: window.FileForgeCore.crc32(bytes) === window.FileForgeCore.crc32Js(bytes)
+    };
+  })()`);
+  check("rust core active in browser and matches JavaScript CRC-32",
+    rustState.active && rustState.match, JSON.stringify(rustState));
 
   check("no console errors", consoleErrors.length === 0, consoleErrors.join(" | "));
 } finally {

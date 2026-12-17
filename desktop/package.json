@@ -1,6 +1,6 @@
 {
   "name": "fileforge-desktop",
-  "version": "1.0.0",
+  "version": "1.0.2",
   "private": true,
   "description": "FileForge Windows installer and portable app by A.R.J. Offline file tools.",
   "main": "main.js",
@@ -30,6 +30,8 @@
       "../index.html",
       "../style.css",
       "../core.js",
+      "../rust-core.js",
+      "../rust-core.wasm",
       "../pro.js",
       "../guide.js",
       "../app.js",

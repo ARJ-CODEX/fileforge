@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FileForge — Offline File Tools for Android and Windows</title>
 <meta name="description" content="FileForge is an installable Android and Windows app by A.R.J for offline image conversion, PDF tools, text conversion, ZIP archives, file hashing, and metadata cleaning. Files never leave the device.">
 <meta name="theme-color" content="#0b0b0f">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.ico" sizes="16x16 24x24 32x32 48x48 64x64 128x128 256x256">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -114,10 +114,10 @@
             <option value="exact">Exact width / height</option>
           </select>
         </label>
-        <label>Longest side (px)<input type="number" id="images-max" min="16" max="16384" value="2048"></label>
-        <label>Scale (%)<input type="number" id="images-scale" min="1" max="400" value="50"></label>
-        <label>Width (px)<input type="number" id="images-width" min="1" max="16384" placeholder="Auto"></label>
-        <label>Height (px)<input type="number" id="images-height" min="1" max="16384" placeholder="Auto"></label>
+        <label>Longest side (px)<input type="number" id="images-max" min="16" max="16384" value="2048" lang="en" dir="ltr" inputmode="numeric"></label>
+        <label>Scale (%)<input type="number" id="images-scale" min="1" max="400" value="50" lang="en" dir="ltr" inputmode="numeric"></label>
+        <label>Width (px)<input type="number" id="images-width" min="1" max="16384" placeholder="Auto" lang="en" dir="ltr" inputmode="numeric"></label>
+        <label>Height (px)<input type="number" id="images-height" min="1" max="16384" placeholder="Auto" lang="en" dir="ltr" inputmode="numeric"></label>
         <label>JPEG background
           <select id="images-background">
             <option value="#0b0b0f">Glossy black</option>
@@ -125,7 +125,7 @@
             <option value="#d4af37">Shiny gold</option>
           </select>
         </label>
-        <label>Target size per file (KB, optional)<input type="number" id="images-target" min="5" placeholder="Off"></label>
+        <label>Target size per file (KB, optional)<input type="number" id="images-target" min="5" placeholder="Off" lang="en" dir="ltr" inputmode="numeric"></label>
         <label class="check"><input type="checkbox" id="images-keep-smaller" checked>
           Keep the original file if conversion would make it larger (same format and size only)</label>
       </form>
@@ -162,7 +162,7 @@
           <select id="pdf-page-size"><option value="a4">A4</option>
           <option value="letter">US Letter</option><option value="fit">Fit each image</option></select>
         </label>
-        <label>Margin (points)<input type="number" id="pdf-margin" min="0" max="144" value="36"></label>
+        <label>Margin (points)<input type="number" id="pdf-margin" min="0" max="144" value="36" lang="en" dir="ltr" inputmode="numeric"></label>
       </form>
       <p class="steps"><strong>Step 1</strong> Add files &nbsp;→&nbsp; <strong>Step 2</strong> Choose options &nbsp;→&nbsp; <strong>Step 3</strong> Run, then download from the queue.</p>
       <div class="dropzone" data-dropzone="pdf" tabindex="0" role="button"
@@ -382,32 +382,38 @@
       <h2 id="install-title">Install FileForge</h2>
       <p class="view-copy">FileForge is an installable app for Android and Windows. The shared
         interface code is packaged into a native Android app and a Windows desktop app;
-        it is not a website product and needs no account or connection after installation.</p>
+        it is not a website product and needs no account or connection after installation.
+        No GitHub Release has been published yet, so there is no official installer to
+        download today; the steps below apply when A.R.J publishes the first release at
+        github.com/ARJ-CODEX/fileforge/releases.</p>
       <div class="install-grid">
         <article class="install-card">
           <h3>Android (APK)</h3>
           <ol>
-            <li>Download <strong>FileForge-Android.apk</strong> from the release page.</li>
+            <li>When published, download the official APK from the GitHub Releases page.</li>
             <li>Open the file and allow installation from that source when Android asks.</li>
             <li>Tap Install, then open FileForge from the home screen.</li>
           </ol>
-          <p>Release APKs must be signed with the A.R.J release key. An unsigned or debug APK is
-            for testing only. Google Play distribution uses a signed Android App Bundle (AAB).</p>
+          <p>Android release signing requires the owner's signing key. Until a release
+            explicitly states otherwise, treat Android builds as debug-signed or unsigned;
+            an unsigned or debug APK is for testing only.</p>
         </article>
         <article class="install-card">
           <h3>Windows installer</h3>
           <ol>
-            <li>Download <strong>FileForge-Setup.exe</strong> from the release page.</li>
+            <li>When published, download the official NSIS installer from the GitHub Releases page.</li>
             <li>Run it, choose the install folder, and finish the wizard.</li>
             <li>Launch FileForge from the Start menu or desktop shortcut.</li>
           </ol>
-          <p>Until the installer is code-signed, Windows SmartScreen may warn about an unknown
-            publisher. Verify the published SHA-256 checksum in the Hash tool before installing.</p>
+          <p>Windows code signing requires the owner's certificate. Until a release explicitly
+            states otherwise, treat Windows builds as unsigned; SmartScreen may warn about an
+            unknown publisher. If that release provides a SHA-256 checksum file, verify it in
+            the Hash tool before installing.</p>
         </article>
         <article class="install-card">
           <h3>Windows portable</h3>
           <ol>
-            <li>Download <strong>FileForge-Portable.exe</strong>.</li>
+            <li>When published, download the official portable executable from the GitHub Releases page.</li>
             <li>Place it in any folder and run it. No installation is required.</li>
             <li>Delete the file to remove the portable app.</li>
           </ol>
@@ -436,7 +442,7 @@
         <button class="secondary-btn" id="settings-reset" type="button">Reset settings and clear results</button>
         <button class="secondary-btn" data-nav="pro" type="button">Pro &amp; Support</button>
       </div>
-      <p class="view-copy">FileForge · FORGE · Version 1.0.0 · Proprietary A.R.J License.
+      <p class="view-copy">FileForge · FORGE · Version 1.0.2 · Proprietary A.R.J License.
         Third-party component notices are included with the app package.</p>
     </section>
 
@@ -475,8 +481,10 @@
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
 <script src="core.js"></script>
+<script src="rust-core.js"></script>
 <script src="pro.js"></script>
 <script src="guide.js"></script>
 <script src="app.js"></script>
+<script src="locale-en.js"></script>
 </body>
 </html>

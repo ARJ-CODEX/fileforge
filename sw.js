@@ -1,12 +1,14 @@
 /* FileForge offline shell cache by A.R.J. Caches only the app package;
    user files are never cached, stored, or transmitted. */
 "use strict";
-var CACHE = "fileforge-shell-v4";
+var CACHE = "fileforge-shell-v6";
 var SHELL = [
   "./",
   "index.html",
   "style.css",
   "core.js",
+  "rust-core.js",
+  "rust-core.wasm",
   "pro.js",
   "guide.js",
   "app.js",

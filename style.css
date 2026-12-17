@@ -314,3 +314,9 @@ button{overflow-wrap:anywhere}
 .brand-text strong,.brand-text small{overflow-wrap:anywhere}
 .brand-text small{white-space:normal}
 .topbar-actions{min-width:0;max-width:100%}
+
+/* A.R.J English locale template */
+input[type="number"], input[inputmode="numeric"], input[inputmode="decimal"] {
+  direction: ltr; text-align: left;
+  font-variant-numeric: lining-nums tabular-nums;
+}

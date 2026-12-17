@@ -9,23 +9,17 @@ https://github.com/ARJ-CODEX/fileforge
 <!-- download-status:start -->
 ## Download
 
-**Current version:** 1.0.0 (development version on `main`)
+**Current version:** 1.0.2 (2026-12-17)
 
-**Official downloads:** [GitHub Releases](https://github.com/ARJ-CODEX/fileforge/releases)
+**Official downloads:** [GitHub Releases](https://github.com/ARJ-CODEX/fileforge/releases) (tag `v1.0.2`)
 
-No GitHub Release has been published for this app yet, so there is no official installer to download from that page today. The link is kept here so the first official release is easy to find.
-
-| Platform | Availability | Install |
-| --- | --- | --- |
-| Android | APK build configured; not published as a GitHub Release | When published, download the official APK, open it, and allow installation from that source if Android asks. |
-| Windows | NSIS installer and portable builds configured; not published as a GitHub Release | When published, run the installer or portable executable from the official release. |
-| Linux | No dedicated Linux package | No Linux installer is currently offered; do not use unofficial packages claiming to be this app. |
+Version 1.0.2 is a native Android release by A.R.J. Download `FileForge-1.0.2-android.apk` from the official GitHub Releases page above; it is signed with the A.R.J Android release key. There is no Web/PWA release.
 
 ### Verify before installing
 
 - Download only from the official GitHub Releases page above.
-- When release assets are published, verify the SHA-256 checksum if a checksum file is provided with that release. No checksum is claimed here for an unpublished or older asset.
-- Android release signing and Windows code signing require owner signing material. Until a release explicitly states otherwise, treat Android builds as debug-signed or unsigned and Windows builds as unsigned; operating-system warnings may appear.
+- Verify the SHA-256 checksum of every downloaded asset against `SHA256SUMS` published with this release before installing or running it; checksum verification does not replace code signing.
+- No Pro checkout, sponsor link, crypto gateway, or wallet address is configured in this release, and no payment is taken in the app. The free version is complete.
 - See [CHANGELOG.md](CHANGELOG.md) for version history and update notes. Back up or export your data before updating when the app provides an export option.
 <!-- download-status:end -->
 
@@ -33,28 +27,27 @@ No GitHub Release has been published for this app yet, so there is no official i
 
 ### Android
 
-1. Download `FileForge-Android.apk` from the release page.
+1. When a release is published, download the official APK from the release page. No release has been published yet.
 2. Open the file and allow installation from that source when Android asks.
 3. Tap **Install**, then open FileForge from the home screen.
 
 FileForge needs no special Android permissions; files are chosen through
 the system picker and results are saved through the system download flow.
-Release builds are signed with the A.R.J release key; a debug APK is for
-testing only.
+The official GitHub Release APK is signed with the A.R.J Android release key. CI/debug builds are for testing only and are not official releases.
 
 ### Windows installer
 
-1. Download `FileForge-Setup.exe` from the release page.
+1. When a release is published, download the official Windows installer from the release page. No release has been published yet.
 2. Run it, choose the install folder, and finish the wizard.
 3. Launch FileForge from the Start menu or desktop shortcut. Uninstall from
    Windows Settings like any other app.
 
 Until the installer is code-signed, Windows SmartScreen may warn about an
-unknown publisher. Verify the published SHA-256 checksum before installing.
+unknown publisher. If a checksum file is provided with that release, verify the SHA-256 checksum before installing.
 
 ### Windows portable
 
-Download `FileForge-Portable.exe`, place it in any folder, and run it. No
+When a release is published, download the official portable executable, place it in any folder, and run it. No
 installation is required. Delete the file to remove the portable app;
 settings remain in the standard per-user app data folder.
 
@@ -137,7 +130,9 @@ For safety, extraction rejects:
   caps are used instead of an expansion-ratio rule, so legitimately
   compressible files are not rejected.
 
-Every extracted file must pass its CRC-32 checksum and match its declared
+Every extracted file must pass its CRC-32 checksum (computed by a
+Rust/WebAssembly core on large files when available, otherwise in
+JavaScript, with identical results) and match its declared
 size, or extraction of that entry fails with an explanation.
 
 ## Hashing and verification
@@ -229,7 +224,7 @@ stated reason rather than converted incorrectly.
 - **Download missing on Android** — check the device Downloads folder and
   your file manager notifications.
 - **SmartScreen warning on Windows** — the build is not code-signed yet;
-  verify the published SHA-256 checksum before running it.
+  verify the SHA-256 checksum before running it if a checksum file was provided with that release.
 - **License key rejected** — check the form `FF-PRO-XXXX-XXXX-XXXX-XXXX`;
   the letters I, L, O, and U are never used. A checksum failure usually
   means one character was typed incorrectly. Activation is local only and
@@ -253,3 +248,7 @@ A person who submits a valid bug report that A.R.J verifies may opt in to public
 Credit is never added without both verification and consent. Reporters may remain anonymous or use a pseudonym. Do not include passwords, API keys, private files, personal data, or unredacted security details in a public report. Duplicate, spam, self-promotional, abusive, or unverifiable reports are not eligible for credit.
 
 Contributor credit is recognition only. It does not transfer ownership, copyright, licensing rights, payment rights, or project decision authority. A.R.J remains the owner of this app. A credited contributor may request correction or removal of their public credit. See `CONTRIBUTING.md` for the reporting and opt-in process.
+
+## Back button and exiting
+
+Back inside the app returns to the previous screen or closes the open dialog immediately. If a form has unsaved changes, or an operation is running, Back first asks whether to discard or keep editing. On the main (root) screen, the Android Back button and closing the desktop window ask Stay or Exit before the app closes, with a clear warning when unsaved work or a running operation would be lost.
