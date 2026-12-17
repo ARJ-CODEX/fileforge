@@ -1,0 +1,16 @@
+[package]
+name = "fileforge-rust-core"
+version = "1.0.0"
+edition = "2021"
+license = "LicenseRef-Proprietary-ARJ"
+description = "FileForge Rust core by A.R.J: CRC-32 integrity checks for large files."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
