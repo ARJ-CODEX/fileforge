@@ -92,7 +92,10 @@ is only the implementation that both native shells bundle.
   Core, CLI, Android platform, and plugin versions are aligned (major 9).
 - No cleartext, no mixed content, no WebView debugging in release config,
   no special permissions: input via the system picker, output via the
-  system download flow. Android back button is handled explicitly.
+  system share sheet (a temporary cache copy, deleted after sharing;
+  copies still inside their ten-minute grace period survive a restart).
+  Android back button is handled explicitly through the shared
+  `window.__arjBack()` handler.
 - Adaptive launcher icons: artwork in the safe zone on the glossy black
   brand background, with legacy density mipmaps. Release signing requires
   the owner's keystore, which is never committed; CI builds a debug APK
@@ -102,9 +105,11 @@ is only the implementation that both native shells bundle.
 
 - Electron security baseline: `contextIsolation: true`,
   `nodeIntegration: false`, `sandbox: true`, `webSecurity: true`, strict
-  CSP, navigation and window-open restrictions, permission requests denied,
-  single-instance lock, and a preload bridge that exposes platform identity
-  only. Downloads prompt for a save location.
+  CSP, navigation and window-open restrictions, single-instance lock, and
+  a preload bridge that exposes platform identity plus one narrow save
+  operation (main-process dialog, then write, then report saved or
+  cancelled). Permission requests are denied except sanitized clipboard
+  writes from the app's own page, which the Copy button needs.
 - electron-builder produces the NSIS installer (per-user, selectable
   folder, Start menu and desktop shortcuts) and a portable executable,
   both x64 with the multi-size ICO. Unsigned builds trigger SmartScreen;
@@ -112,8 +117,11 @@ is only the implementation that both native shells bundle.
   and the guide tells users to verify the SHA-256 checksum meanwhile.
 - Lifecycle: child processes and timers are tracked and terminated on
   quit; the renderer revokes object URLs and aborts the running job on
-  page hide. No zombie processes or orphaned workers by design (the app
-  spawns no workers or subprocesses at all).
+  page hide. The one worker the app spawns (large text conversions,
+  cancellable) is terminated on completion, cancellation, or error; it
+  inlines the core source into a blob because `importScripts` and
+  `fetch` of `core.js` are blocked on `file://`. No zombie processes or
+  orphaned workers by design.
 
 ## Performance and bundle
 
@@ -123,4 +131,7 @@ is only the implementation that both native shells bundle.
   HTML/CSS/JavaScript with transform/opacity animations and
   `prefers-reduced-motion` support.
 - Jobs run sequentially with cancellation between files and during archive
-  inflation, keeping peak memory bounded on phones.
+  inflation, keeping peak memory bounded on phones. Finished results,
+  including the text result, share one retained-results cap (300 MB,
+  128 MB on Android); a single result may exceed it up to the batch cap
+  plus container overhead so a maximum-size archive can still be kept.

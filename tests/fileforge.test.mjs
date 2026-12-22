@@ -124,6 +124,34 @@ test("HTML to text strips scripts and decodes entities", () => {
   assert.equal(text, "Fish & Chips\nSecond line\n");
 });
 
+test("hostile markdown/html imports stay linear (no quadratic regex hang)", () => {
+  // Regression: the link/script/tag regexes rescanned to end of text on
+  // every failed match, so "[a](https://x" x20000 (260 KB) took ~12 s and
+  // "[" x40000 took ~2.8 s; at the 20 MB text cap conversion would hang
+  // for minutes. Linear scanners must finish far inside this bound.
+  const hostile = [
+    () => Core.markdownToHtml("[".repeat(200000)),
+    () => Core.markdownToHtml("[a](https://x".repeat(20000)),
+    () => Core.markdownToHtml("[".repeat(100000) + "](x)"),
+    () => Core.htmlToText("<".repeat(200000)),
+    () => Core.htmlToText("<script>".repeat(20000)),
+    () => Core.htmlToText("<style>".repeat(20000))
+  ];
+  for (const run of hostile) {
+    const started = Date.now();
+    run();
+    assert.ok(Date.now() - started < 2000, "hostile import must not hang");
+  }
+  // Semantics preserved: IPv6 and query-bracket URLs still linkify,
+  // nested-bracket labels and bad schemes still do not.
+  assert.match(Core.markdownToHtml("[x](https://[::1]/p)"), /href="https:\/\/\[::1\]\/p"/);
+  assert.match(Core.markdownToHtml("[a](https://e.com/?q[]=1)"), /href="https:\/\/e\.com\/\?q\[\]=1"/);
+  assert.doesNotMatch(Core.markdownToHtml("[a [b] c](https://e.com)"), /<a /);
+  assert.match(Core.markdownToHtml("[a [b](https://e.com)"), /<a href="https:\/\/e\.com"/);
+  assert.equal(Core.htmlToText("a <> b"), "a <> b\n");
+  assert.equal(Core.htmlToText("<script>unclosed"), "unclosed\n");
+});
+
 test("convertText dispatch and honest unsupported pairs", () => {
   assert.match(Core.convertText("a,b\n1,2", "csv", "markdown"), /\| a \| b \|/);
   assert.equal(Core.convertText('{"a":1}', "json", "json", { minify: true }), '{"a":1}');
@@ -213,8 +241,12 @@ test("ZIP rejects symlinks, duplicates, encryption, and bad methods", () => {
     { name: "link", data: enc("/etc/passwd"), externalAttrs: 0xa1ff0000 }
   ])), /symbolic link/);
   assert.throws(() => Core.parseZipDirectory(craftZip([
-    { name: "a.txt", data: enc("1") }, { name: "A.TXT", data: enc("2") }
+    { name: "a.txt", data: enc("1") }, { name: "a.txt", data: enc("2") }
   ])), /duplicate/);
+  // Case-variant names are distinct valid ZIP entries (Qwen round 4).
+  assert.equal(Core.parseZipDirectory(craftZip([
+    { name: "a.txt", data: enc("1") }, { name: "A.TXT", data: enc("2") }
+  ])).entries.length, 2);
   assert.throws(() => Core.parseZipDirectory(craftZip([
     { name: "a.txt", data: enc("1"), flags: 0x0001 }
   ])), /encrypted/);
@@ -436,7 +468,7 @@ test("Android and Windows packaging configuration", () => {
   const mobile = JSON.parse(read("mobile/package.json"));
   const majors = ["@capacitor/android", "@capacitor/app", "@capacitor/core"]
     .map((name) => mobile.dependencies[name]);
-  assert.ok(majors.every((version) => version === majors[0].replace("core", "core") || true));
+  assert.ok(majors.every((version) => version === majors[0]), "Capacitor versions identical");
   assert.equal(new Set(majors).size, 1, "Capacitor versions stay aligned");
   const desktop = JSON.parse(read("desktop/package.json"));
   const targets = desktop.build.win.target.map((target) => target.target);
@@ -462,7 +494,7 @@ test("no network calls or tracking in app code", () => {
     assert.doesNotMatch(source, /https?:\/\//, `${file} must not reference remote URLs`);
   }
   const sw = read("sw.js");
-  assert.match(sw, /fileforge-shell-v6/);
+  assert.match(sw, /fileforge-shell-v9/);
   assert.match(sw, /"pro\.js"/);
 });
 
@@ -773,7 +805,7 @@ test("service worker caches icons optionally, desktop ships manifest icons", () 
 test("CSV export keeps plain negative numbers numeric, escapes real formulas", () => {
   const csv = Core.stringifyCsv([["-5", "-5.25", "-.5", "-1e3", "+5", " -5",
     "-2+2", "=2+2", " =2+2", "@cmd", "-", "- 5", "\t=2"]]);
-  assert.equal(csv, "-5,-5.25,-.5,-1e3,+5, -5,'-2+2,'=2+2,' =2+2,'@cmd,'-,'- 5,'\t=2\r\n");
+  assert.equal(csv, "\uFEFF-5,-5.25,-.5,-1e3,+5, -5,'-2+2,'=2+2,' =2+2,'@cmd,'-,'- 5,'\t=2\r\n");
   const roundTrip = Core.parseCsv(Core.jsonToCsv(JSON.stringify([{ balance: -42.5, note: "-42.5 owed" }])));
   assert.deepEqual(roundTrip[1], ["-42.5", "'-42.5 owed"]);
 });
@@ -818,4 +850,88 @@ test("narrow-screen grids cannot force horizontal overflow", () => {
   const css = read("style.css");
   assert.match(css, /minmax\(min\(240px, 100%\), 1fr\)/);
   assert.match(css, /minmax\(min\(260px, 100%\), 1fr\)/);
+});
+
+/* ---------- MiniMax DO-NOT-SEND verification regressions ---------- */
+
+test("locale-en.js is staged, packaged for Windows, and precached", () => {
+  assert.match(read("index.html"), /<script src="locale-en\.js"><\/script>/);
+  assert.match(read("mobile/scripts/stage-web.mjs"), /"locale-en\.js"/);
+  assert.ok(JSON.parse(read("desktop/package.json")).build.files.includes("../locale-en.js"));
+  assert.match(read("sw.js"), /"locale-en\.js"/);
+});
+
+test("staged mobile/www copies are byte-identical to root (incl. wasm)", () => {
+  for (const file of ["index.html", "style.css", "locale-en.js", "core.js",
+    "rust-core.js", "rust-core.wasm", "pro.js", "guide.js", "app.js", "sw.js",
+    "manifest.webmanifest", "vendor/pdf-lib.min.js"]) {
+    const rootBytes = fs.readFileSync(path.join(root, file));
+    const wwwBytes = fs.readFileSync(path.join(root, "mobile/www", file));
+    assert.ok(rootBytes.equals(wwwBytes), file + " staged copy must match root");
+  }
+});
+
+test("progressive JPEG: metadata between scans dropped, appended payload dropped", () => {
+  const seg = (marker, payload) => [0xff, marker, 0, payload.length + 2, ...payload];
+  const sos = seg(0xda, [1, 1, 0, 0, 0x3f, 0]);
+  const jpg = new Uint8Array([
+    0xff, 0xd8,
+    ...seg(0xe1, [...enc("Exif\0\0SECRET1")]),
+    ...sos, 0x11, 0xff, 0x00, 0x22, 0xff, 0xd0, 0x33, // scan 1 + restart
+    ...seg(0xfe, [...enc("SECRET2")]),                  // comment between scans
+    ...seg(0xe1, [...enc("Exif\0\0SECRET3")]),
+    ...sos, 0x44, 0xff, 0x00, 0x55,                     // scan 2
+    0xff, 0xd9,
+    ...enc("APPENDED-PAYLOAD"),
+  ]);
+  const cleaned = Core.stripImageMetadata(jpg).data;
+  const text = Buffer.from(cleaned).toString("latin1");
+  assert.ok(!text.includes("SECRET"), "inter-scan metadata must be dropped");
+  assert.ok(!text.includes("APPENDED"), "appended payload must be dropped");
+  assert.deepEqual([...cleaned.slice(-2)], [0xff, 0xd9]);
+  assert.ok(cleaned.includes(0x44) && cleaned.includes(0x33), "both scans kept");
+  const meta = Core.parseImageMetadata(jpg);
+  assert.ok(meta.blocks.some((b) => b.name === "Comment (COM)"),
+    "metadata view must see segments after the first scan");
+});
+
+test("JFIF APP0 without thumbnail is kept, with thumbnail is dropped", () => {
+  const jfif = (tx, ty) => [0xff, 0xe0, 0, 16, ...enc("JFIF\0"), 1, 1, 0, 0, 1, 0, 1, tx, ty];
+  const sosTail = [0xff, 0xda, 0, 8, 1, 1, 0, 0, 0x3f, 0, 0x11, 0xff, 0xd9];
+  const noThumb = new Uint8Array([0xff, 0xd8, ...jfif(0, 0), ...sosTail]);
+  assert.ok(Buffer.from(Core.stripImageMetadata(noThumb).data).includes("JFIF"),
+    "density bytes must not be mistaken for a thumbnail");
+  // Thumbnail pixel bytes sit inside APP0, so its length covers them:
+  const thumbSeg = [0xff, 0xe0, 0, 16 + 12, ...enc("JFIF\0"), 1, 1, 0, 0, 1, 0, 1, 2, 2,
+    1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+  const withThumb = new Uint8Array([0xff, 0xd8, ...thumbSeg, ...sosTail]);
+  assert.ok(!Buffer.from(Core.stripImageMetadata(withThumb).data).includes("JFIF"),
+    "JFIF thumbnail segment must be dropped");
+  assert.ok(Core.parseImageMetadata(withThumb).blocks
+    .some((b) => b.name === "JFIF thumbnail (APP0)"));
+});
+
+test("Back navigation does not push history; no dead discard dialog", () => {
+  const app = read("app.js");
+  assert.match(app, /showView\("home", false\)/);
+  assert.match(app, /replaceState\(\{ view: "home" \}/);
+  assert.doesNotMatch(app, /showDiscard/);
+});
+
+test("Qwen round2 regressions", () => {
+  const big = "a,b\n" + "1,2\n".repeat(150000);
+  assert.ok(Core.csvToMarkdownTable(big).startsWith("| a | b |"));
+  const coll = JSON.parse(Core.csvToJson("a,a,a_2\n1,2,3"));
+  assert.deepEqual(Object.values(coll[0]), ["1", "2", "3"]);
+  assert.equal(Object.keys(coll[0]).length, 3);
+  const wide = JSON.parse(Core.csvToJson("a\n1,2,3"));
+  assert.deepEqual(Object.values(wide[0]), ["1", "2", "3"]);
+  assert.throws(() => Core.computeResize(100, 100, { exactWidth: -5 }), /Invalid resize/);
+  assert.throws(() => Core.computeResize(100, 100, { scalePercent: NaN }), /Invalid resize/);
+  assert.equal(Core.convertText("a;b\n1;2", "csv", "csv", { outDelimiter: "|" }), "\uFEFFa|b\r\n1|2\r\n");
+  const app = fs.readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  assert.match(app, /plugins\.Filesystem\.writeFile/);
+  assert.match(app, /already queued or running/);
+  assert.match(app, /60000/);
+  assert.match(app, /SOF can sit past 1 MB/);
 });

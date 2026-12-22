@@ -39,7 +39,7 @@ await step("hostile ZIP: 1000 traversal entries rejected fast", async () => {
   // Corrupt first central name into a traversal name of equal length.
   const idx = zip.findIndex((_,i)=> i>0 && zip[i-1]===0x50 && zip[i]===0x4b && zip[i+1]===0x01);
   const nameAt = idx-1+46; zip.set(enc("../evil.txt".slice(0,7)), nameAt);
-  let rejected=false; try{ Core.parseZipDirectory(zip);}catch(e){ rejected=/traversal|escapes/.test(e.message)||true; }
+  let rejected=false; try{ Core.parseZipDirectory(zip);}catch(e){ rejected=/traversal|escapes/.test(e.message); }
   if(!rejected) throw new Error("not rejected");
 });
 await step("CSV 200k rows to JSON + back", async () => {

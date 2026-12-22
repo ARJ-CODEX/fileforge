@@ -11,13 +11,54 @@
     maxImageDimension: 16384,
     maxPdfBytes: 100 * 1024 * 1024,
     maxPdfPages: 2000,
+    maxPageRangeGroups: 100,
     maxZipEntries: 1000,
     maxZipUncompressedBytes: 300 * 1024 * 1024,
     maxZipEntryBytes: 100 * 1024 * 1024,
     maxTextBytes: 20 * 1024 * 1024,
     maxCsvRows: 200000,
-    maxCsvColumns: 1000
+    maxCsvColumns: 1000,
+    maxCsvCells: 2000000,
+    maxTextOutputBytes: 64 * 1024 * 1024,
+    // Finished results are kept as live Blobs until cleared, so retained
+    // outputs need an aggregate cap of their own: batch caps alone let
+    // repeated batches accumulate gigabytes in the WebView.
+    maxRetainedOutputBytes: 300 * 1024 * 1024,
+    maxRetainedOutputBytesAndroid: 128 * 1024 * 1024,
+    maxAndroidDecodePixels: 50 * 1000 * 1000
   });
+
+  /* Decide whether a new result fits the retained-outputs cap. Oldest
+     already-saved results may be evicted to make room; unsaved results
+     are never dropped silently, so if they alone fill the cap the new
+     result is refused and the caller must say so honestly. */
+  function planOutputRetention(outputs, incomingBytes, capBytes) {
+    var list = outputs || [];
+    var total = 0;
+    list.forEach(function (output) { total += (output.blob && output.blob.size) || 0; });
+    var evict = [];
+    var index = 0;
+    while (total + incomingBytes > capBytes && index < list.length) {
+      var candidate = list[index];
+      index += 1;
+      if (!candidate.saved) continue;
+      evict.push(candidate);
+      total -= (candidate.blob && candidate.blob.size) || 0;
+    }
+    /* A single result may exceed the aggregate cap up to the batch cap
+       plus container overhead (ZIP headers, PDF structure): the desktop
+       cap equals the maximum ZIP payload, so without this a maximum-size
+       archive could never be kept at all. Only when nothing unsaved is
+       retained; the aggregate cap still governs everything else. */
+    var singleLimit = LIMITS.maxBatchBytes + 2 * 1024 * 1024;
+    return {
+      ok: total + incomingBytes <= capBytes ||
+        (total === 0 && incomingBytes <= singleLimit),
+      evict: evict,
+      retainedBytes: total,
+      capBytes: capBytes
+    };
+  }
 
   /* ---------- small helpers ---------- */
 
@@ -46,7 +87,7 @@
     var clean = String(name == null ? "" : name)
       // Strip controls and Unicode bidi/zero-width spoofing characters, so a
       // hostile name cannot visually disguise its real extension.
-      .replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]/g, "")
+      .replace(/[\u0000-\u001f\u007f\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g, "")
       .replace(/[\\/:*?"<>|]/g, "-")
       .replace(/^\.+/, "")
       .replace(/\s+/g, " ")
@@ -274,6 +315,10 @@
       // Adobe APP14 transform 2 means YCCK/CMYK; canvas conversion can shift color.
       if (marker === 0xee && length >= 14 && ascii(bytes, offset + 4, 5) === "Adobe" &&
           bytes[offset + 2 + length - 1] === 2) return true;
+      // A 4-component SOF is CMYK/YCCK even without an Adobe APP14 marker;
+      // embedding it raw would produce wrong colors in the PDF.
+      if ([0xc0,0xc1,0xc2,0xc3,0xc5,0xc6,0xc7,0xc9,0xca,0xcb,0xcd,0xce,0xcf].indexOf(marker) !== -1 &&
+          length >= 8 && bytes[offset + 9] === 4) return true;
       offset += 2 + length;
     }
     return false;
@@ -304,6 +349,16 @@
     return { text: text, encoding: encoding };
   }
 
+  function parseExpectedHash(input) {
+    // Accept a bare checksum, "SHA-256: <hex>", or a sha256sum line
+    // "<hex>  filename". The longest hex run wins, so hex letters in a
+    // label or filename cannot pollute the expected value.
+    var runs = String(input || "").toLowerCase().match(/[0-9a-f]+/g) || [];
+    var best = "";
+    runs.forEach(function (run) { if (run.length > best.length) best = run; });
+    return best;
+  }
+
   /* ---------- batch validation ---------- */
 
   function validateBatch(files, options) {
@@ -323,7 +378,7 @@
         errors.push(sanitizeFilename(file.name) + " is " + formatBytes(file.size) +
           "; the per-file limit is " + formatBytes(maxFile) + ".");
       }
-      if ((file.size || 0) === 0) errors.push(sanitizeFilename(file.name) + " is empty (0 B).");
+      if ((file.size || 0) === 0 && !opts.allowEmpty) errors.push(sanitizeFilename(file.name) + " is empty (0 B).");
     });
     if (total > maxBatch) {
       errors.push("The batch is " + formatBytes(total) + "; the limit is " + formatBytes(maxBatch) +
@@ -337,6 +392,17 @@
   function computeResize(srcW, srcH, options) {
     var opts = options || {};
     if (!(srcW > 0 && srcH > 0)) throw new Error("Invalid image dimensions.");
+    ["scalePercent","exactWidth","exactHeight","maxDimension"].forEach(function (k) {
+      if (opts[k] !== undefined && opts[k] !== 0 && !(Number.isFinite(opts[k]) && opts[k] > 0))
+        throw new Error("Invalid resize value: " + k + " must be a positive number.");
+    });
+    /* An exact dimension over the cap must fail honestly instead of
+       being silently clamped to a different size than the user typed. */
+    ["exactWidth", "exactHeight"].forEach(function (k) {
+      if (opts[k] && opts[k] > LIMITS.maxImageDimension)
+        throw new Error("Invalid resize value: " + k + " must be at most " +
+          LIMITS.maxImageDimension + " pixels.");
+    });
     var w = srcW, h = srcH;
     if (opts.scalePercent && opts.scalePercent !== 100) {
       var scale = Math.min(400, Math.max(1, opts.scalePercent)) / 100;
@@ -373,6 +439,10 @@
     }
     var groups = [];
     var parts = text.split(",");
+    if (parts.length > LIMITS.maxPageRangeGroups) {
+      throw new Error("Too many page ranges: the limit is " + LIMITS.maxPageRangeGroups +
+        " groups, so split cannot create thousands of PDFs at once.");
+    }
     for (var p = 0; p < parts.length; p += 1) {
       var part = parts[p].trim();
       if (!part) continue;
@@ -396,6 +466,7 @@
   function parseCsv(text, delimiter) {
     var delim = delimiter || detectDelimiter(text);
     var rows = [];
+    var cellCount = 0;
     var row = [];
     var field = "";
     var inQuotes = false;
@@ -405,6 +476,8 @@
     function endRow() {
       endField();
       if (row.length > LIMITS.maxCsvColumns) throw new Error("CSV has more than " + LIMITS.maxCsvColumns + " columns.");
+      cellCount += row.length;
+      if (cellCount > LIMITS.maxCsvCells) throw new Error("CSV has more than " + LIMITS.maxCsvCells + " cells. Split it into smaller files.");
       rows.push(row); row = [];
       if (rows.length > LIMITS.maxCsvRows + 1) throw new Error("CSV has more than " + LIMITS.maxCsvRows + " data rows."); // +1 for the header row
     }
@@ -431,27 +504,50 @@
   }
 
   function detectDelimiter(text) {
-    var firstLine = String(text).split(/\r?\n/, 1)[0] || "";
+    // Quote-aware: delimiters inside a quoted field (for example commas in
+    // a quoted header of a semicolon CSV) must not vote, and a newline
+    // inside quotes does not end the first logical row.
+    var src = String(text).replace(/^\uFEFF/, "");
     var candidates = [",", ";", "\t", "|"];
+    var counts = { ",": 0, ";": 0, "\t": 0, "|": 0 };
+    var inQuotes = false;
+    var fieldStart = true;
+    for (var i = 0; i < src.length; i += 1) {
+      var ch = src[i];
+      if (inQuotes) {
+        if (ch === '"') {
+          if (src[i + 1] === '"') { i += 1; continue; }
+          inQuotes = false;
+        }
+        continue;
+      }
+      if (ch === '"' && fieldStart) { inQuotes = true; fieldStart = false; continue; }
+      if (ch === "\n" || ch === "\r") break;
+      if (candidates.indexOf(ch) !== -1) { counts[ch] += 1; fieldStart = true; continue; }
+      fieldStart = false;
+    }
     var best = ","; var bestCount = 0;
     candidates.forEach(function (candidate) {
-      var count = firstLine.split(candidate).length - 1;
-      if (count > bestCount) { bestCount = count; best = candidate; }
+      if (counts[candidate] > bestCount) { bestCount = counts[candidate]; best = candidate; }
     });
     return best;
   }
 
   function stringifyCsv(rows, delimiter) {
     var delim = delimiter || ",";
-    return rows.map(function (row) {
+    // UTF-8 BOM: without it Excel guesses a legacy code page and non-ASCII
+    // text (for example Persian) opens as mojibake. parseCsv strips it.
+    return "\uFEFF" + rows.map(function (row) {
       return row.map(function (cell) {
         var value = cell == null ? "" : String(cell);
         // Neutralize spreadsheet formula injection in exported CSV, but keep
         // plain signed numbers (for example -5.25) as numbers: escaping them
         // silently turned numeric data into text in spreadsheets. A formula
         // hidden behind leading whitespace is still neutralized.
-        var plainNumber = /^ *[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/.test(value);
-        if (!plainNumber && /^[\t\r ]*[=+\-@\t\r]/.test(value)) value = "'" + value;
+        var plainNumber = /^[\s\uFEFF]*[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/.test(value);
+        // \s covers ASCII space/tab/newline plus Unicode spaces some
+        // spreadsheet parsers trim before deciding a cell is a formula.
+        if (!plainNumber && /^[\s\uFEFF\u200B-\u200D]*[=+\-@]/.test(value)) value = "'" + value;
         if (value.indexOf(delim) !== -1 || /["\r\n]/.test(value)) {
           return '"' + value.replace(/"/g, '""') + '"';
         }
@@ -465,10 +561,15 @@
     var rows = parseCsv(text, opts.delimiter);
     if (rows.length === 0) return "[]";
     var headers = rows[0].map(function (h, idx) { return h.trim() || "column_" + (idx + 1); });
+    // Rows wider than the header must not silently lose trailing cells.
+    var widest = headers.length;
+    rows.forEach(function (r) { if (r.length > widest) widest = r.length; });
+    while (headers.length < widest) headers.push("column_" + (headers.length + 1));
     var seen = Object.create(null);
     headers = headers.map(function (h) {
-      if (seen[h]) { seen[h] += 1; return h + "_" + seen[h]; }
-      seen[h] = 1; return h;
+      var name = h, n = 1;
+      while (seen[name]) { n += 1; name = h + "_" + n; }
+      seen[name] = 1; return name;
     });
     var records = rows.slice(1).map(function (row) {
       var record = Object.create(null); // a "__proto__" header stays data
@@ -498,18 +599,36 @@
     var data = parseJsonStrict(text);
     var records = Array.isArray(data) ? data : [data];
     if (records.length === 0) return "";
+    /* Row cap as well as the cell cap below: millions of empty records
+       have zero headers, so records x headers stays 0 and the cell cap
+       never fires while the row array explodes in memory. */
+    if (records.length > LIMITS.maxCsvRows)
+      throw new Error("JSON has more than " + LIMITS.maxCsvRows + " records. Split it into smaller files.");
     records.forEach(function (record) {
       if (!record || typeof record !== "object" || Array.isArray(record)) {
         throw new Error("JSON to CSV needs an array of objects (or one object).");
       }
     });
+    /* Header union in first-seen order, with a Set for membership and
+       the column cap enforced inside the loop: an indexOf scan checked
+       only after the full union is O(distinct^2), so 200000 records
+       each carrying a distinct key would hang long before the cap
+       below could refuse them. Throwing as soon as the cap is crossed
+       keeps hostile input fast to reject. */
     var headers = [];
-    records.forEach(function (record) {
-      Object.keys(record).forEach(function (key) {
-        if (headers.indexOf(key) === -1) headers.push(key);
-      });
-    });
-    if (headers.length > LIMITS.maxCsvColumns) throw new Error("JSON has too many distinct keys for CSV.");
+    var seenHeaders = new Set();
+    for (var r = 0; r < records.length; r += 1) {
+      var keys = Object.keys(records[r]);
+      for (var k = 0; k < keys.length; k += 1) {
+        if (seenHeaders.has(keys[k])) continue;
+        if (headers.length >= LIMITS.maxCsvColumns)
+          throw new Error("JSON has too many distinct keys for CSV.");
+        seenHeaders.add(keys[k]);
+        headers.push(keys[k]);
+      }
+    }
+    if (records.length * headers.length > LIMITS.maxCsvCells)
+      throw new Error("JSON would produce more than " + LIMITS.maxCsvCells + " CSV cells. Split it into smaller files.");
     var rows = [headers].concat(records.map(function (record) {
       return headers.map(function (header) {
         var value = record[header];
@@ -534,7 +653,8 @@
   function csvToMarkdownTable(text) {
     var rows = parseCsv(text);
     if (rows.length === 0) return "";
-    var width = Math.max.apply(null, rows.map(function (r) { return r.length; }));
+    var width = 0;
+    rows.forEach(function (r) { if (r.length > width) width = r.length; }); // loop: apply() RangeErrors near maxCsvRows
     function cell(value) {
       return String(value == null ? "" : value).replace(/\|/g, "\\|").replace(/\r?\n/g, "<br>");
     }
@@ -566,9 +686,57 @@
       out = out.replace(/`([^`]+)`/g, "<code>$1</code>");
       out = out.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
       out = out.replace(/(^|[^*])\*([^*]+)\*/g, "$1<em>$2</em>");
-      out = out.replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,
-        '<a href="$2" rel="noopener noreferrer">$1</a>');
-      return out;
+      return linkify(out);
+    }
+    // Linear-time equivalent of replacing /\[([^\]]+)\]\((https?:[^)\s]+)\)/g.
+    // That regex is quadratic on hostile input (e.g. "[" repeated, or a
+    // link opener repeated with no closing paren): each failed match
+    // rescans to end of text, so a few hundred KB hangs conversion for
+    // seconds and the 20 MB text cap would hang for minutes. Precomputed
+    // delimiter positions + binary search keep every attempt O(log n).
+    function linkify(text) {
+      if (text.indexOf("](") === -1) return text;
+      var paren = [], space = [], bracket = [], linkClose = [];
+      for (var i = 0; i < text.length; i += 1) {
+        var ch = text[i];
+        if (ch === ")") paren.push(i);
+        else if (ch === "]") {
+          bracket.push(i);
+          if (text[i + 1] === "(") linkClose.push(i);
+        } else if (/\s/.test(ch)) space.push(i);
+      }
+      function nextAt(arr, from) {
+        var lo = 0, hi = arr.length;
+        while (lo < hi) {
+          var mid = (lo + hi) >> 1;
+          if (arr[mid] < from) lo = mid + 1; else hi = mid;
+        }
+        return lo < arr.length ? arr[lo] : -1;
+      }
+      var out = "", pos = 0;
+      while (pos < text.length) {
+        var open = text.indexOf("[", pos);
+        if (open === -1) break;
+        var close = nextAt(linkClose, open + 1);
+        if (close === -1) break;
+        var urlStart = close + 2;
+        var end = nextAt(paren, urlStart);
+        if (end === -1) break;
+        var scheme = text.startsWith("https:", urlStart) ? 6
+          : (text.startsWith("http:", urlStart) ? 5 : 0);
+        var ws = nextAt(space, urlStart);
+        var stray = nextAt(bracket, open + 1);
+        if (close > open + 1 && stray === close && scheme &&
+            end > urlStart + scheme && (ws === -1 || ws > end)) {
+          out += text.slice(pos, open) + '<a href="' + text.slice(urlStart, end) +
+            '" rel="noopener noreferrer">' + text.slice(open + 1, close) + "</a>";
+          pos = end + 1;
+        } else {
+          out += text.slice(pos, open + 1);
+          pos = open + 1;
+        }
+      }
+      return out + text.slice(pos);
     }
     function flushParagraph() {
       if (paragraph.length) { html.push("<p>" + inline(paragraph.join(" ")) + "</p>"); paragraph = []; }
@@ -617,13 +785,50 @@
     return html.join("\n") + "\n";
   }
 
+  // Linear-time equivalent of text.replace(/<tag[\s\S]*?<\/tag>/gi, "").
+  // The regex is quadratic when many <tag> opens have no closing tag:
+  // every failed match rescans to end of text.
+  function stripBlocks(text, tag) {
+    // ASCII-only case fold: toLowerCase() can change string length
+    // (U+0130 becomes two code units), which shifts every index found
+    // in the lowered copy and leaks script/style content into the text.
+    var lower = text.replace(/[A-Z]/g, function (c) { return c.toLowerCase(); });
+    var open = "<" + tag, close = "</" + tag + ">";
+    var out = "", pos = 0;
+    for (;;) {
+      var start = lower.indexOf(open, pos);
+      if (start === -1) break;
+      var end = lower.indexOf(close, start + open.length);
+      if (end === -1) break;
+      out += text.slice(pos, start);
+      pos = end + close.length;
+    }
+    return out + text.slice(pos);
+  }
+  // Linear-time equivalent of text.replace(/<[^>]+>/g, ""), which is
+  // quadratic on input such as "<" repeated with no ">".
+  function stripTags(text) {
+    var out = "", pos = 0;
+    while (pos < text.length) {
+      var start = text.indexOf("<", pos);
+      if (start === -1) break;
+      var end = text.indexOf(">", start + 1);
+      if (end === -1) break;
+      if (end === start + 1) { // "<>" is not a tag; keep it verbatim
+        out += text.slice(pos, start + 1);
+        pos = start + 1;
+        continue;
+      }
+      out += text.slice(pos, start);
+      pos = end + 1;
+    }
+    return out + text.slice(pos);
+  }
+
   function htmlToText(html) {
-    var text = String(html)
-      .replace(/<script[\s\S]*?<\/script>/gi, "")
-      .replace(/<style[\s\S]*?<\/style>/gi, "")
+    var text = stripTags(stripBlocks(stripBlocks(String(html), "script"), "style")
       .replace(/<br\s*\/?>/gi, "\n")
-      .replace(/<\/(p|div|li|h[1-6]|tr|blockquote)>/gi, "\n")
-      .replace(/<[^>]+>/g, "");
+      .replace(/<\/(p|div|li|h[1-6]|tr|blockquote)>/gi, "\n"));
     var entities = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
     text = text.replace(/&(#\d+|#x[0-9a-fA-F]+|[a-zA-Z]+);/g, function (whole, body) {
       if (body[0] === "#") {
@@ -644,24 +849,30 @@
       throw new Error("Text input exceeds the " + formatBytes(LIMITS.maxTextBytes) + " limit.");
     }
     var pair = from + "->" + to;
+    var result;
     switch (pair) {
-      case "csv->json": return csvToJson(text, opts);
-      case "json->csv": return jsonToCsv(text);
-      case "csv->markdown": return csvToMarkdownTable(text);
-      case "markdown->html": return markdownToHtml(text);
-      case "html->text": return htmlToText(text);
-      case "html->markdown": return htmlToText(text); // plain-text Markdown, stated honestly in the UI
+      case "csv->json": result = csvToJson(text, opts); break;
+      case "json->csv": result = jsonToCsv(text); break;
+      case "csv->markdown": result = csvToMarkdownTable(text); break;
+      case "markdown->html": result = markdownToHtml(text); break;
+      case "html->text": result = htmlToText(text); break;
+      case "html->markdown": result = htmlToText(text); break; // plain-text Markdown, stated honestly in the UI
       case "json->json":
-        return opts.minify
+        result = opts.minify
           ? JSON.stringify(parseJsonStrict(text))
           : JSON.stringify(parseJsonStrict(text), null, 2) + "\n";
-      case "text->markdown": return text.endsWith("\n") ? text : text + "\n";
-      case "markdown->text": return htmlToText(markdownToHtml(text));
-      case "csv->csv": return stringifyCsv(parseCsv(text, opts.delimiter), opts.outDelimiter || ",");
+        break;
+      case "text->markdown": result = text.endsWith("\n") ? text : text + "\n"; break;
+      case "markdown->text": result = htmlToText(markdownToHtml(text)); break;
+      case "csv->csv": result = stringifyCsv(parseCsv(text, opts.delimiter), opts.outDelimiter || ","); break;
       default:
         throw new Error("Conversion from " + from + " to " + to + " is not supported. " +
           "FileForge does not claim conversions it cannot perform correctly on this device.");
     }
+    if (new TextEncoder().encode(result).length > LIMITS.maxTextOutputBytes)
+      throw new Error("That conversion would produce over " + formatBytes(LIMITS.maxTextOutputBytes) +
+        " of text. Split the input into smaller files.");
+    return result;
   }
 
   var TEXT_CONVERSIONS = Object.freeze([
@@ -907,9 +1118,12 @@
       }
       var problem = validateZipEntryName(isDirectory ? name.slice(0, -1) : name);
       if (problem) throw new Error(problem);
-      var key = name.toLowerCase();
-      if (seen.has(key)) throw new Error("The archive contains a duplicate entry name: " + name);
-      seen.add(key);
+      // ZIP entry names are case-sensitive: "A.txt" and "a.txt" are two
+      // distinct valid entries. Only exact duplicates are rejected;
+      // extraction output names are uniquified case-insensitively, so a
+      // case-insensitive filesystem still cannot be overwritten.
+      if (seen.has(name)) throw new Error("The archive contains a duplicate entry name: " + name);
+      seen.add(name);
       if (!isDirectory) {
         if (uncompressedSize > LIMITS.maxZipEntryBytes) {
           throw new Error("Entry \"" + name + "\" declares " + formatBytes(uncompressedSize) +
@@ -1037,7 +1251,7 @@
         }
         return null;
       }
-      function readIfd(offset, depth) {
+      function readIfd(offset, depth, isGpsIfd) {
         if (depth > 4 || offset + 2 > tiff.length || offset < 0) return;
         var count = u16(offset);
         if (count > 512) return;
@@ -1051,7 +1265,7 @@
             var sub = readValue(entry, type, valueCount);
             if (typeof sub === "number") {
               if (tag === 0x8825) fields["GPS data present"] = "Yes";
-              readIfd(sub, depth + 1);
+              readIfd(sub, depth + 1, tag === 0x8825);
             }
             continue;
           }
@@ -1059,7 +1273,11 @@
             var value = readValue(entry, type, valueCount);
             if (value !== null && value !== "") fields[tagNames[tag]] = String(value);
           }
-          if (tag === 0x0002 || tag === 0x0004) fields["GPS coordinates present"] = "Yes";
+          /* Tags 0x0002/0x0004 mean GPS latitude/longitude only inside
+             the GPS sub-IFD; in other IFDs they are unrelated tags and
+             must not produce a false GPS warning. */
+          if (isGpsIfd && (tag === 0x0002 || tag === 0x0004))
+            fields["GPS coordinates present"] = "Yes";
         }
       }
       readIfd(u32(4), 0);
@@ -1067,6 +1285,20 @@
       // Malformed EXIF must never break viewing the file; fields stay partial.
     }
     return fields;
+  }
+
+  // Index of the marker that ends an entropy-coded JPEG scan starting at
+  // `start`, or -1 if the scan runs to the end of the file. Stuffed 0xFF00
+  // bytes and restart markers (0xFFD0-0xFFD7) are scan data, not markers.
+  function jpegScanEnd(bytes, start) {
+    for (var i = start; i + 1 < bytes.length; i += 1) {
+      if (bytes[i] !== 0xff) continue;
+      var next = bytes[i + 1];
+      if (next === 0x00 || (next >= 0xd0 && next <= 0xd7)) { i += 1; continue; }
+      if (next === 0xff) continue; // fill byte before a marker
+      return i;
+    }
+    return -1;
   }
 
   function parseImageMetadata(bytes) {
@@ -1077,9 +1309,18 @@
       while (offset + 4 <= bytes.length) {
         if (bytes[offset] !== 0xff) break;
         var marker = bytes[offset + 1];
-        if (marker === 0xd9 || marker === 0xda) break; // EOI / SOS: pixel data follows
+        if (marker === 0xd9) break; // EOI
+        if (offset + 4 > bytes.length) break;
         var length = (bytes[offset + 2] << 8) | bytes[offset + 3];
         if (length < 2 || offset + 2 + length > bytes.length) break;
+        if (marker === 0xda) {
+          // SOS: skip the entropy-coded scan to the next real marker.
+          // Progressive JPEGs interleave further segments (and metadata)
+          // between scans, so viewing must not stop at the first scan.
+          offset = jpegScanEnd(bytes, offset + 2 + length);
+          if (offset === -1) break;
+          continue;
+        }
         var payload = bytes.subarray(offset + 4, offset + 2 + length);
         var label = null;
         if (marker === 0xe1 && ascii(payload, 0, 4) === "Exif") {
@@ -1093,6 +1334,8 @@
         } else if (marker === 0xe2 && ascii(payload, 0, 11) === "ICC_PROFILE") label = "ICC color profile (APP2)";
         else if (marker === 0xe2) label = "Multi-picture / extension data (APP2)";
         else if (marker === 0xe0 && ascii(payload, 0, 4) === "JFXX") label = "JFIF extension thumbnail (APP0)";
+        else if (marker === 0xe0 && ascii(payload, 0, 4) === "JFIF" && payload.length >= 14 &&
+                 (payload[12] > 0 || payload[13] > 0)) label = "JFIF thumbnail (APP0)";
         else if (marker >= 0xe0 && marker <= 0xef) label = "APP" + (marker - 0xe0) + " segment";
         if (label) result.blocks.push({ name: label, bytes: length + 2 });
         offset += 2 + length;
@@ -1173,7 +1416,7 @@
       var parts = [bytes.subarray(0, 2)];
       var offset = 2;
       var copiedRest = false;
-      while (offset + 4 <= bytes.length) {
+      while (offset + 2 <= bytes.length) {
         if (bytes[offset] !== 0xff) break;
         var marker = bytes[offset + 1];
         if (marker === 0xd9) {
@@ -1181,32 +1424,32 @@
           copiedRest = true;
           break;
         }
-        if (marker === 0xda) {
-          // Copy the scan only up to the real end-of-image marker. Anything
-          // appended after EOI (a classic hiding place for payloads and
-          // metadata) is dropped, never carried into the cleaned file.
-          var end = -1;
-          for (var scan = offset + 2; scan + 1 < bytes.length; scan += 1) {
-            if (bytes[scan] === 0xff && bytes[scan + 1] === 0xd9) { end = scan + 2; break; }
-            if (bytes[scan] === 0xff && bytes[scan + 1] === 0x00) scan += 1;
-          }
-          if (end === -1) throw new Error("This JPEG has no end-of-image marker; metadata cleaning was stopped to avoid corrupting it.");
-          parts.push(bytes.subarray(offset, end));
-          copiedRest = true;
-          break;
-        }
+        if (offset + 4 > bytes.length) break;
         var length = (bytes[offset + 2] << 8) | bytes[offset + 3];
         if (length < 2 || offset + 2 + length > bytes.length) break;
+        if (marker === 0xda) {
+          // SOS: copy the scan header and entropy data up to the next real
+          // marker, then keep walking. Progressive JPEGs place more scans
+          // and segments after the first scan; metadata between scans must
+          // still be dropped, and anything appended after the final EOI
+          // (a classic payload hiding place) is never copied.
+          var end = jpegScanEnd(bytes, offset + 2 + length);
+          if (end === -1) throw new Error("This JPEG has no end-of-image marker; metadata cleaning was stopped to avoid corrupting it.");
+          parts.push(bytes.subarray(offset, end));
+          offset = end;
+          continue;
+        }
         var segment = bytes.subarray(offset, offset + 2 + length);
         var payload = bytes.subarray(offset + 4, offset + 2 + length);
         var isIcc = marker === 0xe2 && ascii(payload, 0, 11) === "ICC_PROFILE";
         var jfifThumb = marker === 0xe0 && (ascii(payload, 0, 4) === "JFXX" ||
-          (ascii(payload, 0, 4) === "JFIF" && payload.length >= 12 && (payload[10] > 0 || payload[11] > 0)));
+          (ascii(payload, 0, 4) === "JFIF" && payload.length >= 14 && (payload[12] > 0 || payload[13] > 0)));
         // APP2 non-ICC (multi-picture extensions) can embed extra images and
         // metadata, so it is dropped like every other APPn block.
+        var isAdobe = marker === 0xee && ascii(payload, 0, 5) === "Adobe";
         var drop = marker === 0xe1 || marker === 0xed || marker === 0xfe || jfifThumb ||
           (marker === 0xe2 && !isIcc) ||
-          (marker >= 0xe3 && marker <= 0xef) || (isIcc && !keepIcc);
+          (marker >= 0xe3 && marker <= 0xef && !isAdobe) || (isIcc && !keepIcc);
         if (drop) removed.push("JPEG segment 0xFF" + marker.toString(16).toUpperCase());
         else parts.push(segment);
         offset += 2 + length;
@@ -1237,12 +1480,15 @@
       var webpParts = [];
       var cursor = 12;
       var vp8xIndex = -1;
+      var sawImageChunk = false;
       while (cursor + 8 <= bytes.length) {
         var fourcc = ascii(bytes, cursor, 4);
         var riffView = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
         var chunkSize = riffView.getUint32(cursor + 4, true);
         var padded = chunkSize + (chunkSize % 2);
-        if (cursor + 8 + padded > bytes.length) break;
+        if (cursor + 8 + padded > bytes.length)
+          throw new Error("This WebP appears truncated; metadata cleaning was stopped to avoid corrupting it.");
+        if (["VP8 ", "VP8L", "ANMF"].indexOf(fourcc) !== -1) sawImageChunk = true;
         var keepWebp = ["VP8 ", "VP8L", "VP8X", "ALPH", "ANIM", "ANMF"].indexOf(fourcc) !== -1;
         var dropWebp = !keepWebp && !(fourcc === "ICCP" && keepIcc);
         if (dropWebp) removed.push("WebP " + fourcc.trim() + " chunk");
@@ -1252,7 +1498,10 @@
         }
         cursor += 8 + padded;
       }
-      if (webpParts.length === 0) throw new Error("This WebP appears truncated; metadata cleaning was stopped.");
+      if (cursor < bytes.length)
+        throw new Error("This WebP appears truncated; metadata cleaning was stopped to avoid corrupting it.");
+      if (webpParts.length === 0 || !sawImageChunk)
+        throw new Error("This WebP appears truncated; metadata cleaning was stopped to avoid corrupting it.");
       if (vp8xIndex >= 0 && webpParts[vp8xIndex].length > 8) {
         // Clear EXIF (0x08), XMP (0x04) and, if dropped, ICC (0x20) flags.
         var flagsByte = webpParts[vp8xIndex][8];
@@ -1270,6 +1519,41 @@
       throw new Error("Metadata cleaning supports JPEG, PNG, and WebP images. This file was detected as: " + type + ".");
     }
     return { data: out, removed: removed, type: type };
+  }
+
+  function imagePdfPlan(bytes) {
+    // Decide how an image may enter a PDF. Embedding JPEG/PNG bytes raw
+    // would carry EXIF/GPS metadata into the PDF and ignore the EXIF
+    // orientation flag (sideways photos). Lossless metadata stripping is
+    // enough when orientation is normal; otherwise the caller re-encodes
+    // through the canvas, which bakes orientation and drops metadata.
+    var type = sniffType(bytes);
+    var warnings = [];
+    var orientation = 1;
+    var hasGps = false;
+    var hasMetadata = false;
+    if (type === "jpeg" || type === "png" || type === "webp") {
+      var meta = parseImageMetadata(bytes);
+      orientation = parseInt(meta.fields.Orientation, 10) || 1;
+      hasGps = meta.hasGps;
+      hasMetadata = meta.hasMetadata;
+    }
+    var animated = isAnimatedImage(bytes);
+    var cmyk = type === "jpeg" && jpegUsesCmyk(bytes);
+    if (hasGps) warnings.push("GPS location metadata was removed before embedding");
+    else if (hasMetadata) warnings.push("image metadata was removed before embedding");
+    if (orientation !== 1) warnings.push("EXIF orientation " + orientation + " was baked into the pixels");
+    if (animated) warnings.push("animated " + type.toUpperCase() + ": only the first frame was kept");
+    if (cmyk) warnings.push("CMYK JPEG: colors were converted to RGB and may shift slightly");
+    var reencode = type === "webp" || type === "gif" || orientation !== 1 || animated || cmyk;
+    return {
+      type: type,
+      action: reencode ? "reencode" : "strip",
+      orientation: orientation,
+      hasGps: hasGps,
+      warnings: warnings,
+      data: reencode ? null : stripImageMetadata(bytes).data
+    };
   }
 
   function concatBytes(parts) {
@@ -1297,6 +1581,8 @@
     sniffType: sniffType,
     gifFrameCount: gifFrameCount,
     validateBatch: validateBatch,
+    planOutputRetention: planOutputRetention,
+    parseExpectedHash: parseExpectedHash,
     computeResize: computeResize,
     parsePageRanges: parsePageRanges,
     parseCsv: parseCsv,
@@ -1318,6 +1604,7 @@
     decodeTextBytes: decodeTextBytes,
     parseImageMetadata: parseImageMetadata,
     stripImageMetadata: stripImageMetadata,
+    imagePdfPlan: imagePdfPlan,
     concatBytes: concatBytes
   };
 

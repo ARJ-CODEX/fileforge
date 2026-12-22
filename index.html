@@ -127,7 +127,7 @@
         </label>
         <label>Target size per file (KB, optional)<input type="number" id="images-target" min="5" placeholder="Off" lang="en" dir="ltr" inputmode="numeric"></label>
         <label class="check"><input type="checkbox" id="images-keep-smaller" checked>
-          Keep the original file if conversion would make it larger (same format and size only)</label>
+          Keep the original file if conversion would make it larger (same format and size only; its EXIF/GPS metadata stays)</label>
       </form>
       <div class="run-row">
         <button class="primary-btn" id="images-run" type="button">Convert images</button>
@@ -191,6 +191,11 @@
           Infer numbers and booleans (CSV to JSON)</label>
         <label class="check"><input type="checkbox" id="text-minify">
           Minify instead of formatting (JSON)</label>
+        <label>CSV output delimiter (cleanup / delimiter change)
+          <select id="text-out-delimiter">
+            <option value=",">Comma (,)</option><option value=";">Semicolon (;)</option>
+            <option value="&#9;">Tab</option><option value="|">Pipe (|)</option>
+          </select></label>
       </form>
       <div class="dropzone compact" data-dropzone="text" tabindex="0" role="button"
            aria-label="Load a text file. Activate to browse, or drop a file here.">
@@ -383,25 +388,24 @@
       <p class="view-copy">FileForge is an installable app for Android and Windows. The shared
         interface code is packaged into a native Android app and a Windows desktop app;
         it is not a website product and needs no account or connection after installation.
-        No GitHub Release has been published yet, so there is no official installer to
-        download today; the steps below apply when A.R.J publishes the first release at
-        github.com/ARJ-CODEX/fileforge/releases.</p>
+        The current 1.0.3 release is a signed Android APK on GitHub Releases
+        (github.com/ARJ-CODEX/fileforge/releases); no Windows build is attached to
+        that release yet.</p>
       <div class="install-grid">
         <article class="install-card">
           <h3>Android (APK)</h3>
           <ol>
-            <li>When published, download the official APK from the GitHub Releases page.</li>
+            <li>Download FileForge-1.0.3-android.apk from the GitHub Releases page and verify it against SHA256SUMS.</li>
             <li>Open the file and allow installation from that source when Android asks.</li>
             <li>Tap Install, then open FileForge from the home screen.</li>
           </ol>
-          <p>Android release signing requires the owner's signing key. Until a release
-            explicitly states otherwise, treat Android builds as debug-signed or unsigned;
-            an unsigned or debug APK is for testing only.</p>
+          <p>The official Release APK is signed with the A.R.J Android release key.
+            CI/debug builds are unsigned test builds, not official releases.</p>
         </article>
         <article class="install-card">
           <h3>Windows installer</h3>
           <ol>
-            <li>When published, download the official NSIS installer from the GitHub Releases page.</li>
+            <li>No Windows installer is attached to the 1.0.3 release; when one is published, download it from GitHub Releases.</li>
             <li>Run it, choose the install folder, and finish the wizard.</li>
             <li>Launch FileForge from the Start menu or desktop shortcut.</li>
           </ol>
@@ -413,7 +417,7 @@
         <article class="install-card">
           <h3>Windows portable</h3>
           <ol>
-            <li>When published, download the official portable executable from the GitHub Releases page.</li>
+            <li>No Windows portable build is attached to the 1.0.3 release; when one is published, download it from GitHub Releases.</li>
             <li>Place it in any folder and run it. No installation is required.</li>
             <li>Delete the file to remove the portable app.</li>
           </ol>
@@ -442,7 +446,7 @@
         <button class="secondary-btn" id="settings-reset" type="button">Reset settings and clear results</button>
         <button class="secondary-btn" data-nav="pro" type="button">Pro &amp; Support</button>
       </div>
-      <p class="view-copy">FileForge · FORGE · Version 1.0.2 · Proprietary A.R.J License.
+      <p class="view-copy">FileForge · FORGE · Version 1.0.3 · Proprietary A.R.J License.
         Third-party component notices are included with the app package.</p>
     </section>
 
@@ -481,6 +485,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
 <script src="core.js"></script>
+<script src="core-source.js"></script>
 <script src="rust-core.js"></script>
 <script src="pro.js"></script>
 <script src="guide.js"></script>

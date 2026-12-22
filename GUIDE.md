@@ -2,18 +2,17 @@
 
 FileForge is an installable app for Android and Windows by A.R.J. It
 converts, compresses, archives, hashes, and cleans files entirely on your
-device. No account is required and no file is uploaded, tracked, or stored
-by the app. The same guide is available inside the app. Project page:
+device. No account is required and no file is uploaded, tracked, or kept (on Android a result gets a temporary cache copy only for the system share sheet, deleted after sharing). The same guide is available inside the app. Project page:
 https://github.com/ARJ-CODEX/fileforge
 
 <!-- download-status:start -->
 ## Download
 
-**Current version:** 1.0.2 (2026-12-17)
+**Current version:** 1.0.3 (2026-12-22)
 
-**Official downloads:** [GitHub Releases](https://github.com/ARJ-CODEX/fileforge/releases) (tag `v1.0.2`)
+**Official downloads:** [GitHub Releases](https://github.com/ARJ-CODEX/fileforge/releases) (tag `v1.0.3`)
 
-Version 1.0.2 is a native Android release by A.R.J. Download `FileForge-1.0.2-android.apk` from the official GitHub Releases page above; it is signed with the A.R.J Android release key. There is no Web/PWA release.
+Version 1.0.3 is a native Android release by A.R.J. Download `FileForge-1.0.3-android.apk` from the official GitHub Releases page above; it is signed with the A.R.J Android release key. There is no Web/PWA release.
 
 ### Verify before installing
 
@@ -27,17 +26,17 @@ Version 1.0.2 is a native Android release by A.R.J. Download `FileForge-1.0.2-an
 
 ### Android
 
-1. When a release is published, download the official APK from the release page. No release has been published yet.
+1. Download the official APK (`FileForge-1.0.3-android.apk`) from the GitHub Releases page linked in the Download section above.
 2. Open the file and allow installation from that source when Android asks.
 3. Tap **Install**, then open FileForge from the home screen.
 
 FileForge needs no special Android permissions; files are chosen through
-the system picker and results are saved through the system download flow.
+the system picker and results are handed over through the system share sheet.
 The official GitHub Release APK is signed with the A.R.J Android release key. CI/debug builds are for testing only and are not official releases.
 
 ### Windows installer
 
-1. When a release is published, download the official Windows installer from the release page. No release has been published yet.
+1. The current 1.0.3 release is Android only; no Windows installer is attached to it. Windows installer and portable builds are produced from `desktop/` (see Build below) and will be attached to a release when published.
 2. Run it, choose the install folder, and finish the wizard.
 3. Launch FileForge from the Start menu or desktop shortcut. Uninstall from
    Windows Settings like any other app.
@@ -47,7 +46,7 @@ unknown publisher. If a checksum file is provided with that release, verify the 
 
 ### Windows portable
 
-When a release is published, download the official portable executable, place it in any folder, and run it. No
+When a Windows portable executable is attached to a release, download it, place it in any folder, and run it. No
 installation is required. Delete the file to remove the portable app;
 settings remain in the standard per-user app data folder.
 
@@ -58,7 +57,9 @@ Both builds work fully offline after installation.
 Add JPEG, PNG, WebP, or GIF images (tap the drop area or drag files onto
 it), choose JPEG, PNG, or WebP output, set quality, and optionally limit
 the longest side, scale by percent, set exact dimensions, or aim for a
-target file size per image. Results show the size change for every file
+target file size per image. Target size applies to JPEG and WebP only;
+PNG is lossless, so a target size is reported on the result line and
+the PNG is kept at full quality instead. Results show the size change for every file
 and can be downloaded one by one or together as a ZIP.
 
 - JPEG has no transparency; transparent areas are filled with the
@@ -73,7 +74,8 @@ and can be downloaded one by one or together as a ZIP.
   encode WebP), FileForge reports that instead of silently saving a
   different format under a misleading name.
 - "Keep the original if conversion would make it larger" applies only when
-  format and dimensions are unchanged.
+  format and dimensions are unchanged. A kept original retains its EXIF/GPS
+  metadata, and the result line warns when GPS or other metadata remains.
 
 ## PDF tools
 
@@ -82,8 +84,10 @@ and can be downloaded one by one or together as a ZIP.
 - **Split / extract** accepts ranges such as `1-3, 5, 8-` and produces one
   PDF per range. An empty page field means all pages.
 - **Rotate** and **remove pages** use the same page syntax.
-- **Images to PDF** embeds JPEG and PNG directly and converts WebP/GIF
-  through the image encoder first. Choose A4, US Letter, or fit-each-image
+- **Images to PDF** removes EXIF/GPS metadata before embedding
+  (losslessly when orientation is normal; re-encoding to bake orientation,
+  animation first frame, or CMYK conversion, with warnings on the result)
+  and converts WebP/GIF through the image encoder first. Choose A4, US Letter, or fit-each-image
   page size, plus a margin.
 - **Inspect** shows page count, file size, title, author, creator,
   producer, and first-page size.
@@ -170,7 +174,7 @@ to the previous screen without discarding results.
 
 Limits: 100 files per batch, 100 MB per file, 300 MB per batch,
 80 megapixels per decoded image, 2,000 PDF pages, 1,000 ZIP entries, and
-300 MB total uncompressed ZIP content. These caps keep the app responsive
+300 MB total uncompressed ZIP content, 20 MB of text input (64 MB of converted text output), and 300 MB of finished results kept in memory including the text result (128 MB on Android; oldest saved results are removed first, unsaved results are never dropped silently, and a single result may exceed the cap up to the batch limit plus container overhead so a maximum-size archive can still be kept). Large text conversions run in the background and can be cancelled, image downscales decode scaled, and full-size decoding over 50 megapixels is refused on Android with resize guidance. These caps keep the app responsive
 and prevent decompression bombs from exhausting memory.
 
 FileForge stores only two display settings and, if you activated one, the
@@ -218,11 +222,13 @@ stated reason rather than converted incorrectly.
 - **PDF will not open** — it may be password-protected or damaged.
 - **ZIP rejected** — read the safety message; the archive may use ZIP64,
   encryption, an unsupported method, unsafe entry names, or exceed the
-  size and ratio limits.
+  entry-count or size limits.
 - **Image too large** — reduce the longest side before converting, or split
   the batch.
-- **Download missing on Android** — check the device Downloads folder and
-  your file manager notifications.
+- **Result missing on Android** — results are handed to the app you pick
+  in the system share sheet (for example a file manager or mail app);
+  check that app, and note the temporary share copy is deleted after
+  sharing, so save it in the receiving app.
 - **SmartScreen warning on Windows** — the build is not code-signed yet;
   verify the SHA-256 checksum before running it if a checksum file was provided with that release.
 - **License key rejected** — check the form `FF-PRO-XXXX-XXXX-XXXX-XXXX`;
@@ -236,7 +242,7 @@ stated reason rather than converted incorrectly.
 ## Platform notes
 
 - **Android**: no special permissions; system file picker for input,
-  system download flow for results; adaptive launcher icon; fully offline.
+  system share sheet for results; adaptive launcher icon; fully offline.
 - **Windows**: installer adds Start menu and optional desktop shortcuts
   and asks where to save each result; portable build runs without
   installation. Both are 64-bit builds.
@@ -251,4 +257,4 @@ Contributor credit is recognition only. It does not transfer ownership, copyrigh
 
 ## Back button and exiting
 
-Back inside the app returns to the previous screen or closes the open dialog immediately. If a form has unsaved changes, or an operation is running, Back first asks whether to discard or keep editing. On the main (root) screen, the Android Back button and closing the desktop window ask Stay or Exit before the app closes, with a clear warning when unsaved work or a running operation would be lost.
+Back inside the app returns to the previous screen or closes the open dialog immediately. Settings save immediately when changed. On the main (root) screen, the Android Back button and closing the desktop window ask Stay or Exit before the app closes, with a clear warning when a running or queued operation would be lost.

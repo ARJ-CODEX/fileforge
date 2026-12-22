@@ -12,11 +12,11 @@ and no connection is needed after installation.
 <!-- download-status:start -->
 ## Download
 
-**Current version:** 1.0.2 (2026-12-17)
+**Current version:** 1.0.3 (2026-12-22)
 
-**Official downloads:** [GitHub Releases](https://github.com/ARJ-CODEX/fileforge/releases) (tag `v1.0.2`)
+**Official downloads:** [GitHub Releases](https://github.com/ARJ-CODEX/fileforge/releases) (tag `v1.0.3`)
 
-Version 1.0.2 is a native Android release by A.R.J. Download `FileForge-1.0.2-android.apk` from the official GitHub Releases page above; it is signed with the A.R.J Android release key. There is no Web/PWA release.
+Version 1.0.3 is a native Android release by A.R.J. Download `FileForge-1.0.3-android.apk` from the official GitHub Releases page above; it is signed with the A.R.J Android release key. There is no Web/PWA release.
 
 ### Verify before installing
 
@@ -28,13 +28,13 @@ Version 1.0.2 is a native Android release by A.R.J. Download `FileForge-1.0.2-an
 
 ## Back button and exiting
 
-Back inside FileForge works immediately: it closes the open panel, sheet, or view and returns to the previous screen. Back on the main (root) screen does not exit silently; it asks **Stay** or **Exit** first. If unsaved changes or a running operation would be lost, the prompt says so clearly, and unsaved edits ask **Discard** or **Keep editing** instead of being lost silently.
+Back inside FileForge works immediately: it closes the open panel, sheet, or view and returns to the previous screen. Back on the main (root) screen does not exit silently; it asks **Stay** or **Exit** first. Settings save immediately when changed, so there are no unsaved settings to lose; if a running or queued operation would be lost, the prompt says so clearly.
 
 ## Install
 
 ### Android
 
-1. When a release is published, download the official APK from the release page. No release has been published yet.
+1. Download the official APK (`FileForge-1.0.3-android.apk`) from the GitHub Releases page linked in the Download section above.
 2. Open the file and allow installation from that source when Android asks.
 3. Tap **Install**, then open FileForge from the home screen.
 
@@ -42,7 +42,7 @@ The official GitHub Release APK is signed with the A.R.J Android release key. CI
 
 ### Windows installer
 
-1. When a release is published, download the official Windows installer from the release page. No release has been published yet.
+1. The current 1.0.3 release is Android only; no Windows installer is attached to it. Windows installer and portable builds are produced from `desktop/` (see Build below) and will be attached to a release when published.
 2. Run it, choose the install folder, and finish the wizard.
 3. Launch FileForge from the Start menu or the desktop shortcut.
 
@@ -51,7 +51,7 @@ unknown publisher. If a checksum file is provided with that release, verify the 
 
 ### Windows portable
 
-When a release is published, download the official portable executable, place it in any folder, and run it. No
+When a Windows portable executable is attached to a release, download it, place it in any folder, and run it. No
 installation is required; delete the file to remove the portable app.
 
 ## What it does
@@ -93,12 +93,14 @@ or PC without a server:
 - ZIP64 and multi-disk ZIP archives are not supported.
 - Safety caps: 100 files per batch, 100 MB per file, 300 MB per batch,
   80 megapixels per decoded image, 2,000 PDF pages, 1,000 ZIP entries,
-  300 MB total uncompressed ZIP content.
+  300 MB total uncompressed ZIP content, 20 MB text input (64 MB
+  converted output), and 300 MB of finished results kept in memory
+  (128 MB on Android). Target file size applies to JPEG/WebP only; PNG
+  is lossless and reports the ignored target on the result line.
 
 ## Privacy and safety
 
-Files are processed in memory on the device and are never uploaded, stored,
-or tracked. Only two display settings and, if activated, the local Pro
+Files are processed in memory on the device and are never uploaded or kept: on Android a result is written to a temporary cache copy only so the system share sheet can hand it over, and that copy is deleted after sharing. Files are never tracked. Only two display settings and, if activated, the local Pro
 license state persist locally. Original files are
 never modified; every operation produces a new download. Hostile inputs —
 misleading extensions, malformed CSV/JSON, script-bearing Markdown,
@@ -139,7 +141,7 @@ Requirements: Node.js 22+, JDK 21, Android Studio with the Android SDK.
 
 ```bash
 cd mobile
-npm install
+npm ci
 npm run add:android        # stage app package, create the Android project
 node scripts/apply-android-icons.mjs
 npm run apk:debug          # installable test APK
@@ -157,7 +159,7 @@ Requirements: Node.js 22+ on Windows (or a Windows CI runner).
 
 ```bash
 cd desktop
-npm install
+npm ci
 npm run dist:win           # NSIS installer + portable executable, x64
 ```
 

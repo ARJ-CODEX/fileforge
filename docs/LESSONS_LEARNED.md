@@ -146,3 +146,33 @@ Recorded during the 1.0.0 build for reuse in later FORGE apps.
   Dex completeness re-verified: 7 classes including anonymous `$1`-`$4`
   and `ArjBridge` (the HabitForge crash lesson).
 - Verified: zip-slip and absolute zip entry names fail closed (`validateZipEntryName`), download names are sanitized. The mobile tool rail intentionally scrolls horizontally (`overflow-x:auto`); document itself never scrolls sideways at 360/412/800px or large font. Maskable already opaque full-bleed.
+
+## Qwen round 15 (2026-12-22)
+
+- **A blob worker cannot load code on `file://`.** `importScripts` of a
+  file URL (and `fetch` of one, the rust-core guard already knew) is
+  blocked in the Windows shell, so large text conversions were refused
+  there while working on Android. The worker now inlines the core
+  source from generated `core-source.js`; a test asserts it stays
+  byte-identical to `core.js`, and `scripts/generate-core-source.mjs`
+  regenerates it. New shell files must be wired into index, staging,
+  Windows `files`, service-worker precache (plus cache bump), and CI.
+- **A retention cap equal to the maximum payload keeps nothing.** The
+  300 MB results cap equalled the maximum ZIP payload, so container
+  overhead made a maximum-size archive unkeepable. A single result may
+  now exceed the aggregate cap up to the batch cap plus overhead, only
+  when nothing unsaved is retained. The text result also counts
+  against the cap now, measured in UTF-8 bytes, not characters.
+- **Startup cleanup must respect grace periods.** Deleting Android
+  share copies at init removed copies still inside their ten-minute
+  grace after a quick restart; the timestamped folder name now lets
+  cleanup defer deletion until the grace expires.
+- **EXIF tag meaning depends on the IFD.** Tags 0x0002/0x0004 are GPS
+  coordinates only inside the GPS sub-IFD; reading them in any IFD
+  produced false GPS warnings. Likewise a 1 MB header probe misses
+  CMYK markers past large APP segments, so segment headers are walked
+  by slicing, as dimensions already were.
+- **Validate each exact dimension, and say when an option is ignored.**
+  One in-range exact dimension let an over-cap other dimension clamp
+  silently; PNG target size was silently ignored. Both now fail or
+  warn honestly on the result.

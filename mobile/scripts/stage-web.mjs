@@ -8,7 +8,7 @@ const mobileDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..
 const root = path.resolve(mobileDir, "..");
 const www = path.join(mobileDir, "www");
 const files = [
-  "index.html", "style.css", "core.js", "rust-core.js", "rust-core.wasm", "pro.js", "guide.js", "app.js", "sw.js",
+  "index.html", "style.css", "locale-en.js", "core.js", "core-source.js", "rust-core.js", "rust-core.wasm", "pro.js", "guide.js", "app.js", "sw.js",
   "manifest.webmanifest", "icon.svg", "icon-48.png", "icon-72.png",
   "icon-96.png", "icon-144.png", "icon-192.png", "icon-512.png",
   "icon-maskable-512.png", "apple-touch-icon.png", "favicon.ico",

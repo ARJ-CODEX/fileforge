@@ -1,12 +1,14 @@
 /* FileForge offline shell cache by A.R.J. Caches only the app package;
    user files are never cached, stored, or transmitted. */
 "use strict";
-var CACHE = "fileforge-shell-v6";
+var CACHE = "fileforge-shell-v9";
 var SHELL = [
   "./",
   "index.html",
   "style.css",
+  "locale-en.js",
   "core.js",
+  "core-source.js",
   "rust-core.js",
   "rust-core.wasm",
   "pro.js",
@@ -39,7 +41,11 @@ self.addEventListener("install", function (event) {
 self.addEventListener("activate", function (event) {
   event.waitUntil(
     caches.keys().then(function (keys) {
-      return Promise.all(keys.filter(function (key) { return key !== CACHE; })
+      // Retire only our own old shell caches; other apps/tools on the
+      // same origin keep their caches.
+      return Promise.all(keys.filter(function (key) {
+          return key.indexOf("fileforge-") === 0 && key !== CACHE;
+        })
         .map(function (key) { return caches.delete(key); }));
     }).then(function () { return self.clients.claim(); })
   );
