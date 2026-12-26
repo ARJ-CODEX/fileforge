@@ -103,7 +103,7 @@ test("SW activate deletes only old fileforge-* caches", async () => {
       skipWaiting: async () => {}, clients: { claim: async () => {} },
     },
     caches: {
-      keys: async () => ["fileforge-shell-v7", "fileforge-shell-v8", "fileforge-shell-v9", "other-app-v1", "workbox-precache"],
+      keys: async () => ["fileforge-shell-v7", "fileforge-shell-v8", "fileforge-shell-v9", "fileforge-shell-v10", "other-app-v1", "workbox-precache"],
       delete: async (key) => { deleted.push(key); return true; },
       open: async () => ({ addAll: async () => {}, add: async () => {} }),
       match: async () => undefined,
@@ -115,7 +115,7 @@ test("SW activate deletes only old fileforge-* caches", async () => {
   let waited;
   handlers.activate({ waitUntil: (p) => { waited = p; } });
   await waited;
-  assert.deepEqual(deleted, ["fileforge-shell-v7", "fileforge-shell-v8"]);
+  assert.deepEqual(deleted, ["fileforge-shell-v7", "fileforge-shell-v8", "fileforge-shell-v9", "fileforge-shell-v10"]);
 });
 
 /* ---- exit dialog: classes, not cssText (style-src 'self') ---- */

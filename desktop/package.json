@@ -1,6 +1,6 @@
 {
   "name": "fileforge-desktop",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "private": true,
   "description": "FileForge Windows installer and portable app by A.R.J. Offline file tools.",
   "main": "main.js",
@@ -42,6 +42,8 @@
       "../icon.svg",
       "../icon-96.png",
       "../icon-192.png",
+      "../arj-home.webp",
+      "../arj-donate.webp",
       "../icon-512.png",
       "../icon-maskable-512.png",
       "../apple-touch-icon.png",

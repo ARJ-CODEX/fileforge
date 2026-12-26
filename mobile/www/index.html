@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FileForge — Offline File Tools for Android and Windows</title>
+<meta name="description" content="FileForge is an installable Android and Windows app by A.R.J for offline image conversion, PDF tools, text conversion, ZIP archives, file hashing, and metadata cleaning. Files never leave the device.">
+<meta name="theme-color" content="#0b0b0f">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.ico" sizes="16x16 24x24 32x32 48x48 64x64 128x128 256x256">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to tools</a>
+<div class="app-shell">
+  <header class="topbar">
+    <button class="brand" id="brand-home" type="button" aria-label="FileForge home">
+      <img src="icon-96.png" alt="" width="42" height="42">
+      <span class="brand-text"><strong>FileForge</strong><small>FORGE · by A.R.J</small></span>
+    </button>
+    <div class="topbar-actions">
+      <span class="offline-badge" id="offline-badge" role="status">Offline-ready · files stay on this device</span>
+      <span class="supporter-badge" id="supporter-badge" hidden>Pro supporter</span>
+      <button class="ghost-btn" id="queue-toggle" type="button" aria-expanded="false">Queue <span class="queue-count" id="queue-count">0</span></button>
+      <button class="ghost-btn" data-nav="pro" type="button">Pro &amp; Support</button>
+      <button class="ghost-btn" data-nav="install" type="button">Install</button>
+      <button class="ghost-btn" data-nav="guide" type="button">Guide</button>
+    </div>
+  </header>
+
+  <nav class="forge-rail" aria-label="FileForge tools">
+    <button class="rail-btn is-active" data-nav="home" type="button"><span class="rail-glyph" aria-hidden="true">⌂</span>Home</button>
+    <button class="rail-btn" data-nav="images" type="button"><span class="rail-glyph" aria-hidden="true">▣</span>Images</button>
+    <button class="rail-btn" data-nav="pdf" type="button"><span class="rail-glyph" aria-hidden="true">▤</span>PDF</button>
+    <button class="rail-btn" data-nav="text" type="button"><span class="rail-glyph" aria-hidden="true">¶</span>Text</button>
+    <button class="rail-btn" data-nav="zip" type="button"><span class="rail-glyph" aria-hidden="true">▦</span>ZIP</button>
+    <button class="rail-btn" data-nav="hash" type="button"><span class="rail-glyph" aria-hidden="true">#</span>Hash</button>
+    <button class="rail-btn" data-nav="metadata" type="button"><span class="rail-glyph" aria-hidden="true">◎</span>Metadata</button>
+    <button class="rail-btn" data-nav="pro" type="button"><span class="rail-glyph" aria-hidden="true">◆</span>Pro &amp; Support</button>
+    <button class="rail-btn" data-nav="settings" type="button"><span class="rail-glyph" aria-hidden="true">⚙</span>Settings</button>
+  <nav class="arj-links" aria-label="A.R.J links"><a href="https://github.com/ARJ-CODEX" target="_blank" rel="noopener noreferrer" aria-label="A.R.J on GitHub" title="GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a><a href="https://arj-apps.pages.dev" target="_blank" rel="noopener noreferrer" aria-label="A.R.J apps" title="A.R.J apps"><img src="arj-home.webp" alt=""></a><a href="https://arj-donate.pages.dev" target="_blank" rel="noopener noreferrer" aria-label="Support A.R.J" title="Support A.R.J"><img src="arj-donate.webp" alt=""></a></nav><p class="arj-copy rail-copy">© A.R.J</p></nav>
+
+  <main class="stage" id="main" tabindex="-1">
+    <!-- HOME -->
+    <section class="view is-active" id="view-home" aria-labelledby="home-title">
+      <div class="hero">
+        <p class="eyebrow">Installable Android app · Windows installer and portable app</p>
+        <h1 id="home-title">Forge files on your own device.</h1>
+        <p class="hero-copy">Convert and compress images in batches, merge and split PDFs, convert
+          CSV, JSON, Markdown and text, create and safely extract ZIP archives, verify file hashes,
+          and inspect or remove image metadata. Everything runs offline on this device. Nothing is uploaded.</p>
+        <div class="hero-actions">
+          <button class="primary-btn" data-nav="install" type="button">Get the Android and Windows apps</button>
+          <button class="secondary-btn" data-nav="guide" type="button">Read the user guide</button>
+        </div>
+        <ul class="hero-facts">
+          <li>No account</li><li>No uploads</li><li>No tracking</li><li>Works offline</li>
+        </ul>
+      </div>
+      <div class="tool-grid" id="tool-grid"></div>
+      <div class="honesty-panel">
+        <h2>Honest format limits</h2>
+        <p>FileForge converts what a phone or Windows PC can convert correctly without a server:
+          JPEG, PNG and WebP images (where the device encoder supports them), PDF page operations,
+          text-family formats, and ZIP archives. It does <strong>not</strong> claim video or audio
+          conversion, Office-document conversion, OCR, or password-protected PDF support, because
+          those need large codec engines or keys that this app does not bundle. Unsupported files
+          are rejected with a clear reason instead of producing a broken result.</p>
+      </div>
+      <div class="pro-panel">
+        <h2>Free today, Pro planned honestly</h2>
+        <p>Every FileForge tool that exists today is free and stays free. A paid Pro tier is
+          planned for future extras such as saved presets and batch recipes, but Pro is
+          <strong>not on sale yet</strong> and no Pro checkout is configured, so this app cannot
+          take a payment. To support A.R.J, use the coffee (donate) icon in the menu or at the
+          bottom of the app. If you already hold a FileForge license
+          key, you can activate it locally on the Pro &amp; Support screen.</p>
+        <button class="secondary-btn" data-nav="pro" type="button">Open Pro &amp; Support</button>
+      </div>
+    </section>
+
+    <!-- IMAGES -->
+    <section class="view" id="view-images" aria-labelledby="images-title" hidden>
+      <button class="back-btn" data-nav="home" type="button">← Back</button>
+      <h2 id="images-title">Batch image convert, resize, and compress</h2>
+      <p class="view-copy">JPEG, PNG, WebP, and GIF (first frame) input. Output is JPEG, PNG, or WebP
+        where this device provides an encoder; the result type is verified before download.
+        Re-encoding removes EXIF and GPS metadata. Animated images keep only the first frame.</p>
+      <p class="steps"><strong>Step 1</strong> Add files &nbsp;→&nbsp; <strong>Step 2</strong> Choose options &nbsp;→&nbsp; <strong>Step 3</strong> Run, then download from the queue.</p>
+      <div class="dropzone" data-dropzone="images" tabindex="0" role="button"
+           aria-label="Add images. Activate to browse, or drop image files here.">
+        <strong>Drop images here</strong><span>or tap to browse · up to 100 files · 100 MB each</span>
+        <input type="file" id="images-input" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden>
+      </div>
+      <ul class="file-list" id="images-files" aria-live="polite"></ul>
+      <form class="options" id="images-options">
+        <label>Output format
+          <select id="images-format">
+            <option value="image/jpeg">JPEG (.jpg)</option>
+            <option value="image/png">PNG (.png)</option>
+            <option value="image/webp" selected>WebP (.webp)</option>
+          </select>
+        </label>
+        <label>Quality <output id="images-quality-out" for="images-quality">82</output>
+          <input type="range" id="images-quality" min="10" max="100" value="82">
+        </label>
+        <label>Resize
+          <select id="images-resize-mode">
+            <option value="none">Keep original size</option>
+            <option value="max" selected>Limit longest side</option>
+            <option value="scale">Scale by percent</option>
+            <option value="exact">Exact width / height</option>
+          </select>
+        </label>
+        <label>Longest side (px)<input type="number" id="images-max" min="16" max="16384" value="2048" lang="en" dir="ltr" inputmode="numeric"></label>
+        <label>Scale (%)<input type="number" id="images-scale" min="1" max="400" value="50" lang="en" dir="ltr" inputmode="numeric"></label>
+        <label>Width (px)<input type="number" id="images-width" min="1" max="16384" placeholder="Auto" lang="en" dir="ltr" inputmode="numeric"></label>
+        <label>Height (px)<input type="number" id="images-height" min="1" max="16384" placeholder="Auto" lang="en" dir="ltr" inputmode="numeric"></label>
+        <label>JPEG background
+          <select id="images-background">
+            <option value="#0b0b0f">Glossy black</option>
+            <option value="#f5ead2">Warm ivory</option>
+            <option value="#d4af37">Shiny gold</option>
+          </select>
+        </label>
+        <label>Target size per file (KB, optional)<input type="number" id="images-target" min="5" placeholder="Off" lang="en" dir="ltr" inputmode="numeric"></label>
+        <label class="check"><input type="checkbox" id="images-keep-smaller" checked>
+          Keep the original file if conversion would make it larger (same format and size only; its EXIF/GPS metadata stays)</label>
+      </form>
+      <div class="run-row">
+        <button class="primary-btn" id="images-run" type="button">Convert images</button>
+        <button class="secondary-btn" id="images-clear" type="button">Clear list</button>
+      </div>
+    </section>
+
+    <!-- PDF -->
+    <section class="view" id="view-pdf" aria-labelledby="pdf-title" hidden>
+      <button class="back-btn" data-nav="home" type="button">← Back</button>
+      <h2 id="pdf-title">PDF merge, split, pages, and images to PDF</h2>
+      <p class="view-copy">Page operations run on this device. Password-protected PDFs are rejected,
+        digital signatures are invalidated by any page change, and forms, bookmarks, and annotations
+        may not survive copying pages. FileForge does not render PDF pages to images and does not do OCR.</p>
+      <form class="options">
+        <label>Operation
+          <select id="pdf-mode">
+            <option value="merge">Merge PDFs into one</option>
+            <option value="split">Split / extract page ranges</option>
+            <option value="rotate">Rotate pages</option>
+            <option value="remove">Remove pages</option>
+            <option value="images">Images to PDF</option>
+            <option value="info">Inspect PDF</option>
+          </select>
+        </label>
+        <label>Pages (for split, rotate, remove)<input type="text" id="pdf-pages" placeholder="1-3, 5, 8-  (empty = all)"></label>
+        <label>Rotation
+          <select id="pdf-rotation"><option value="90">90° clockwise</option>
+          <option value="180">180°</option><option value="270">270° clockwise</option></select>
+        </label>
+        <label>Page size (images to PDF)
+          <select id="pdf-page-size"><option value="a4">A4</option>
+          <option value="letter">US Letter</option><option value="fit">Fit each image</option></select>
+        </label>
+        <label>Margin (points)<input type="number" id="pdf-margin" min="0" max="144" value="36" lang="en" dir="ltr" inputmode="numeric"></label>
+      </form>
+      <p class="steps"><strong>Step 1</strong> Add files &nbsp;→&nbsp; <strong>Step 2</strong> Choose options &nbsp;→&nbsp; <strong>Step 3</strong> Run, then download from the queue.</p>
+      <div class="dropzone" data-dropzone="pdf" tabindex="0" role="button"
+           aria-label="Add PDF or image files. Activate to browse, or drop files here.">
+        <strong>Drop PDFs here</strong><span id="pdf-drop-hint">or tap to browse · merge keeps the order shown below</span>
+        <input type="file" id="pdf-input" accept="application/pdf,.pdf" multiple hidden>
+      </div>
+      <ul class="file-list" id="pdf-files" aria-live="polite"></ul>
+      <div class="run-row">
+        <button class="primary-btn" id="pdf-run" type="button">Run PDF operation</button>
+        <button class="secondary-btn" id="pdf-clear" type="button">Clear list</button>
+      </div>
+      <div class="result-panel" id="pdf-info" hidden></div>
+    </section>
+
+    <!-- TEXT -->
+    <section class="view" id="view-text" aria-labelledby="text-title" hidden>
+      <button class="back-btn" data-nav="home" type="button">← Back</button>
+      <h2 id="text-title">Text, CSV, JSON, and Markdown conversion</h2>
+      <p class="view-copy">Paste text or load a file. CSV parsing follows quoted-field rules,
+        exported CSV neutralizes spreadsheet formula injection, and Markdown to HTML escapes
+        raw HTML so it cannot inject markup.</p>
+      <form class="options">
+        <label>Conversion<select id="text-conversion"></select></label>
+        <label class="check"><input type="checkbox" id="text-infer" checked>
+          Infer numbers and booleans (CSV to JSON)</label>
+        <label class="check"><input type="checkbox" id="text-minify">
+          Minify instead of formatting (JSON)</label>
+        <label>CSV output delimiter (cleanup / delimiter change)
+          <select id="text-out-delimiter">
+            <option value=",">Comma (,)</option><option value=";">Semicolon (;)</option>
+            <option value="&#9;">Tab</option><option value="|">Pipe (|)</option>
+          </select></label>
+      </form>
+      <div class="dropzone compact" data-dropzone="text" tabindex="0" role="button"
+           aria-label="Load a text file. Activate to browse, or drop a file here.">
+        <strong>Drop a .csv, .json, .md, .html, or .txt file</strong><span>or tap to browse · 20 MB limit</span>
+        <input type="file" id="text-input" accept=".csv,.json,.md,.markdown,.html,.htm,.txt,text/*,application/json" hidden>
+      </div>
+      <label class="text-label" for="text-source">Input</label>
+      <textarea id="text-source" rows="9" spellcheck="false"
+        placeholder="Paste CSV, JSON, Markdown, HTML, or plain text here."></textarea>
+      <div class="run-row">
+        <button class="primary-btn" id="text-run" type="button">Convert</button>
+        <button class="secondary-btn" id="text-sample" type="button">Load a sample</button>
+        <button class="secondary-btn" id="text-clear" type="button">Clear</button>
+      </div>
+      <label class="text-label" for="text-result">Result <span id="text-result-meta"></span></label>
+      <textarea id="text-result" rows="9" spellcheck="false" readonly></textarea>
+      <div class="run-row">
+        <button class="secondary-btn" id="text-download" type="button" disabled>Download result</button>
+        <button class="secondary-btn" id="text-copy" type="button" disabled>Copy result</button>
+      </div>
+    </section>
+
+    <!-- ZIP -->
+    <section class="view" id="view-zip" aria-labelledby="zip-title" hidden>
+      <button class="back-btn" data-nav="home" type="button">← Back</button>
+      <h2 id="zip-title">ZIP create and safe extract</h2>
+      <p class="view-copy">Extraction rejects path traversal, absolute and drive paths, backslash
+        separators, symbolic links, duplicates, encrypted entries, unsupported compression methods,
+        and decompression bombs. Every extracted file is verified against its CRC-32 checksum.
+        ZIP64 and multi-disk archives are not supported.</p>
+      <form class="options">
+        <label>Operation
+          <select id="zip-mode"><option value="create">Create a ZIP archive</option>
+          <option value="extract">Inspect and extract a ZIP archive</option></select>
+        </label>
+        <label>Archive name<input type="text" id="zip-name" value="fileforge-archive.zip"></label>
+        <label class="check"><input type="checkbox" id="zip-compress" checked>
+          Compress with deflate when it makes entries smaller</label>
+      </form>
+      <p class="steps"><strong>Step 1</strong> Add files &nbsp;→&nbsp; <strong>Step 2</strong> Choose options &nbsp;→&nbsp; <strong>Step 3</strong> Run, then download from the queue.</p>
+      <div class="dropzone" data-dropzone="zip" tabindex="0" role="button"
+           aria-label="Add files for ZIP. Activate to browse, or drop files here.">
+        <strong id="zip-drop-title">Drop files to archive</strong><span>or tap to browse</span>
+        <input type="file" id="zip-input" multiple hidden>
+      </div>
+      <ul class="file-list" id="zip-files" aria-live="polite"></ul>
+      <div class="run-row">
+        <button class="primary-btn" id="zip-run" type="button">Create ZIP</button>
+        <button class="secondary-btn" id="zip-clear" type="button">Clear list</button>
+      </div>
+      <div class="result-panel" id="zip-entries" hidden></div>
+    </section>
+
+    <!-- HASH -->
+    <section class="view" id="view-hash" aria-labelledby="hash-title" hidden>
+      <button class="back-btn" data-nav="home" type="button">← Back</button>
+      <h2 id="hash-title">File hashing and verification</h2>
+      <p class="view-copy">SHA-256, SHA-384, and SHA-512 use the device cryptographic library.
+        SHA-1 is offered only for checking old published checksums; it is not secure against collisions.</p>
+      <form class="options">
+        <label class="check"><input type="checkbox" class="hash-algo" value="SHA-256" checked> SHA-256</label>
+        <label class="check"><input type="checkbox" class="hash-algo" value="SHA-384"> SHA-384</label>
+        <label class="check"><input type="checkbox" class="hash-algo" value="SHA-512"> SHA-512</label>
+        <label class="check"><input type="checkbox" class="hash-algo" value="SHA-1"> SHA-1 (legacy checks only)</label>
+        <label>Expected hash to verify (optional)<input type="text" id="hash-expected"
+          placeholder="Paste a published checksum" autocomplete="off" spellcheck="false"></label>
+      </form>
+      <p class="steps"><strong>Step 1</strong> Add files &nbsp;→&nbsp; <strong>Step 2</strong> Choose options &nbsp;→&nbsp; <strong>Step 3</strong> Run, then download from the queue.</p>
+      <div class="dropzone" data-dropzone="hash" tabindex="0" role="button"
+           aria-label="Add files to hash. Activate to browse, or drop files here.">
+        <strong>Drop files to hash</strong><span>or tap to browse</span>
+        <input type="file" id="hash-input" multiple hidden>
+      </div>
+      <ul class="file-list" id="hash-files" aria-live="polite"></ul>
+      <div class="run-row">
+        <button class="primary-btn" id="hash-run" type="button">Compute hashes</button>
+        <button class="secondary-btn" id="hash-clear" type="button">Clear list</button>
+      </div>
+      <div class="result-panel" id="hash-results" hidden></div>
+    </section>
+
+    <!-- METADATA -->
+    <section class="view" id="view-metadata" aria-labelledby="metadata-title" hidden>
+      <button class="back-btn" data-nav="home" type="button">← Back</button>
+      <h2 id="metadata-title">Image metadata view and clean</h2>
+      <p class="view-copy">Cleaning removes EXIF, GPS, XMP, IPTC, comments, and text chunks directly
+        from the JPEG, PNG, or WebP container without re-encoding, so pixels stay byte-identical.
+        Warning: if a photo relies on the EXIF orientation flag, it may appear rotated after cleaning.
+        Convert it in the Images tool instead when orientation must be baked in.</p>
+      <form class="options">
+        <label class="check"><input type="checkbox" id="metadata-keep-icc" checked>
+          Keep the ICC color profile (recommended; it contains no personal data)</label>
+      </form>
+      <p class="steps"><strong>Step 1</strong> Add files &nbsp;→&nbsp; <strong>Step 2</strong> Choose options &nbsp;→&nbsp; <strong>Step 3</strong> Run, then download from the queue.</p>
+      <div class="dropzone" data-dropzone="metadata" tabindex="0" role="button"
+           aria-label="Add images for metadata. Activate to browse, or drop files here.">
+        <strong>Drop JPEG, PNG, or WebP images</strong><span>or tap to browse</span>
+        <input type="file" id="metadata-input" accept="image/jpeg,image/png,image/webp" multiple hidden>
+      </div>
+      <ul class="file-list" id="metadata-files" aria-live="polite"></ul>
+      <div class="run-row">
+        <button class="primary-btn" id="metadata-run" type="button">Inspect and clean metadata</button>
+        <button class="secondary-btn" id="metadata-clear" type="button">Clear list</button>
+      </div>
+      <div class="result-panel" id="metadata-results" hidden></div>
+    </section>
+
+    <!-- PRO AND SUPPORT -->
+    <section class="view" id="view-pro" aria-labelledby="pro-title" hidden>
+      <button class="back-btn" data-nav="home" type="button">← Back</button>
+      <h2 id="pro-title">FileForge Pro &amp; Support</h2>
+      <p class="view-copy">FileForge is free, and every tool that exists today stays free:
+        images, PDF, text, ZIP, hash, metadata, and the job queue are not locked behind Pro.
+        A paid Pro tier is planned for future extras. Pro is <strong>not on sale yet</strong>,
+        so there is nothing to buy here today and no payment is requested anywhere in this app.</p>
+
+      <div class="result-panel pro-status-panel">
+        <h3>Your plan on this device</h3>
+        <p><span class="plan-pill" id="pro-plan-pill">Free plan</span></p>
+        <p id="pro-status-text" role="status">You are on the free plan. All current tools are available.</p>
+        <p id="pro-key-line" hidden>Activated key: <span class="mono" id="pro-masked-key"></span>
+          · activated <span id="pro-activated-at"></span> · stored only on this device.</p>
+      </div>
+
+      <div class="result-panel">
+        <h3>Free and planned Pro features</h3>
+        <table class="pro-feature-table">
+          <thead><tr><th scope="col">Feature</th><th scope="col">Plan</th><th scope="col">Status</th></tr></thead>
+          <tbody id="pro-feature-rows"></tbody>
+        </table>
+        <p>Planned Pro features do not exist yet, so they stay switched off for every plan,
+          including an activated Pro key, until they are built and released. Activating a key
+          today only records your supporter status on this device and shows the supporter badge.</p>
+      </div>
+
+      <div class="result-panel">
+        <h3>Activate a license key</h3>
+        <p>If A.R.J issued you a FileForge license key, enter it here. Keys use the form
+          <span class="mono">FF-PRO-XXXX-XXXX-XXXX-XXXX</span>. Activation is checked
+          <strong>locally on this device only</strong>: the app verifies the key format and its
+          checksum, stores the activation in local app storage, and never sends the key anywhere.
+          A local check cannot prove a purchase, so before Pro is sold, signed license-key
+          verification will replace this check. Never enter a FileForge key on a website or in
+          another app.</p>
+        <form class="pro-activate-form" id="pro-activate-form">
+          <label for="pro-key-input">License key</label>
+          <input type="text" id="pro-key-input" autocomplete="off" autocapitalize="characters"
+            spellcheck="false" placeholder="FF-PRO-XXXX-XXXX-XXXX-XXXX"
+            aria-describedby="pro-activate-message">
+          <div class="run-row">
+            <button class="primary-btn" id="pro-activate" type="submit">Activate on this device</button>
+            <button class="secondary-btn" id="pro-deactivate" type="button" hidden>Deactivate</button>
+          </div>
+        </form>
+        <p id="pro-activate-message" role="status" aria-live="polite"></p>
+      </div>
+
+      <div class="result-panel">
+        <h3>Support FileForge</h3>
+        <p>To support A.R.J, use the coffee (donate) icon in the menu or at the
+          bottom of the app — it opens the official donate page. Only trust
+          donation details on that official page; FileForge will never ask you
+          to send payment to an address or link shown anywhere else.</p>
+      </div>
+    </section>
+
+    <!-- GUIDE -->
+    <section class="view" id="view-guide" aria-labelledby="guide-title" hidden>
+      <button class="back-btn" data-nav="home" type="button">← Back</button>
+      <h2 id="guide-title">FileForge user guide</h2>
+      <div class="guide-body" id="guide-body"></div>
+    </section>
+
+    <!-- INSTALL -->
+    <section class="view" id="view-install" aria-labelledby="install-title" hidden>
+      <button class="back-btn" data-nav="home" type="button">← Back</button>
+      <h2 id="install-title">Install FileForge</h2>
+      <p class="view-copy">FileForge is an installable app for Android and Windows. The shared
+        interface code is packaged into a native Android app and a Windows desktop app;
+        it is not a website product and needs no account or connection after installation.
+        The current 1.0.4 release is a signed Android APK on GitHub Releases
+        (github.com/ARJ-CODEX/fileforge/releases); no Windows build is attached to
+        that release yet.</p>
+      <div class="install-grid">
+        <article class="install-card">
+          <h3>Android (APK)</h3>
+          <ol>
+            <li>Download FileForge-1.0.4-android.apk from the GitHub Releases page and verify it against SHA256SUMS.</li>
+            <li>Open the file and allow installation from that source when Android asks.</li>
+            <li>Tap Install, then open FileForge from the home screen.</li>
+          </ol>
+          <p>The official Release APK is signed with the A.R.J Android release key.
+            CI/debug builds are unsigned test builds, not official releases.</p>
+        </article>
+        <article class="install-card">
+          <h3>Windows installer</h3>
+          <ol>
+            <li>No Windows installer is attached to the 1.0.4 release; when one is published, download it from GitHub Releases.</li>
+            <li>Run it, choose the install folder, and finish the wizard.</li>
+            <li>Launch FileForge from the Start menu or desktop shortcut.</li>
+          </ol>
+          <p>Windows code signing requires the owner's certificate. Until a release explicitly
+            states otherwise, treat Windows builds as unsigned; SmartScreen may warn about an
+            unknown publisher. If that release provides a SHA-256 checksum file, verify it in
+            the Hash tool before installing.</p>
+        </article>
+        <article class="install-card">
+          <h3>Windows portable</h3>
+          <ol>
+            <li>No Windows portable build is attached to the 1.0.4 release; when one is published, download it from GitHub Releases.</li>
+            <li>Place it in any folder and run it. No installation is required.</li>
+            <li>Delete the file to remove the portable app.</li>
+          </ol>
+          <p>The portable build keeps settings in the standard per-user app data folder.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="view" id="view-settings" aria-labelledby="settings-title" hidden>
+      <button class="back-btn" data-nav="home" type="button">← Back</button>
+      <h2 id="settings-title">Settings and limits</h2>
+      <form class="options">
+        <label class="check"><input type="checkbox" id="setting-reduced-motion">
+          Reduce animations</label>
+        <label class="check"><input type="checkbox" id="setting-confirm-clear" checked>
+          Ask before clearing finished results</label>
+      </form>
+      <div class="result-panel">
+        <h3>Safety limits on this device</h3>
+        <ul id="limits-list"></ul>
+        <p>Only these two settings, plus your Pro activation state if you activated a license
+          key, are stored in local app storage. FileForge stores no file contents, no file
+          names, and no history. Resetting settings does not deactivate a license key;
+          use Deactivate on the Pro &amp; Support screen for that.</p>
+        <button class="secondary-btn" id="settings-reset" type="button">Reset settings and clear results</button>
+        <button class="secondary-btn" data-nav="pro" type="button">Pro &amp; Support</button>
+      </div>
+      <p class="view-copy">FileForge · FORGE · Version 1.0.4 · Proprietary A.R.J License.
+        Third-party component notices are included with the app package.</p>
+    </section>
+
+    <!-- QUEUE / OUTPUTS -->
+    <section class="queue-panel" id="queue-panel" aria-labelledby="queue-title" hidden>
+      <div class="queue-head">
+        <h2 id="queue-title">Queue and results</h2>
+        <div class="run-row">
+          <button class="secondary-btn" id="queue-download-all" type="button" disabled>Download all as ZIP</button>
+          <button class="secondary-btn" id="queue-clear" type="button">Clear results</button>
+          <button class="ghost-btn" id="queue-close" type="button">Close</button>
+        </div>
+      </div>
+      <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="queue-progress"></div></div>
+      <p class="queue-status" id="queue-status" role="status">No jobs yet.</p>
+      <ul class="job-list" id="job-list"></ul>
+    </section>
+  <footer class="footer">
+    <span>FileForge · FORGE · A.R.J</span>
+    <span>Offline file tools for Android and Windows. Files never leave this device.</span>
+  </footer>
+  </main>
+
+</div>
+
+<div class="modal-backdrop" id="modal-backdrop" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <h2 id="modal-title">Confirm</h2>
+    <p id="modal-message"></p>
+    <div class="run-row">
+      <button class="primary-btn" id="modal-confirm" type="button">Confirm</button>
+      <button class="secondary-btn" id="modal-cancel" type="button">Cancel</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="core.js"></script>
+<script src="core-source.js"></script>
+<script src="rust-core.js"></script>
+<script src="pro.js"></script>
+<script src="guide.js"></script>
+<script src="app.js"></script>
+<script src="locale-en.js"></script>
+<footer class="arj-footer"><nav class="arj-links" aria-label="A.R.J links"><a href="https://github.com/ARJ-CODEX" target="_blank" rel="noopener noreferrer" aria-label="A.R.J on GitHub" title="GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a><a href="https://arj-apps.pages.dev" target="_blank" rel="noopener noreferrer" aria-label="A.R.J apps" title="A.R.J apps"><img src="arj-home.webp" alt=""></a><a href="https://arj-donate.pages.dev" target="_blank" rel="noopener noreferrer" aria-label="Support A.R.J" title="Support A.R.J"><img src="arj-donate.webp" alt=""></a></nav><p class="arj-copy">© A.R.J</p></footer>
+</body>
+</html>

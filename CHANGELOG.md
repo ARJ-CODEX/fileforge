@@ -2,6 +2,10 @@
 
 Official downloads: https://github.com/ARJ-CODEX/fileforge/releases
 
+## [1.0.4] - 2026-12-26
+
+- Added the A.R.J link icons (GitHub, A.R.J apps home, and the coffee donate icon opening the official donate page) and refreshed the app shell cache.
+
 ## [1.0.3] - 2026-12-22
 
 - Qwen round 16 fixes: JSON-to-CSV builds its header union with a Set and enforces the distinct-key cap inside the loop, so a hostile file with 200000 records each carrying a distinct key is refused immediately instead of hanging in a quadratic scan before the cap could fire (normal first-seen column order is unchanged); on Android, a single finished result larger than the 64 MB share/save limit now warns when it is created — a note on the result plus a toast saying it cannot be saved on this device and to split it into smaller results — instead of being kept silently and only refused when saving is attempted (desktop retention is unchanged); the guide's Android section now says results are handed over through the system share sheet, matching the in-app guide, and the documentation drift test covers GUIDE.md as well as guide.js.

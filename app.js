@@ -34,8 +34,8 @@
 
   /* ---------- Pro plan, entitlements, and local license state ----------
      Activation is validated locally only (format and checksum in pro.js);
-     no key or payment data ever leaves the device. Sponsor and crypto
-     checkout are unconfigured placeholders, so nothing here can charge. */
+     no key or payment data ever leaves the device. No Pro checkout is
+     configured; support is via the coffee (donate) icon. */
   function loadPro() {
     var raw = null;
     try { raw = window.localStorage.getItem("fileforge-pro-state"); }

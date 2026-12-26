@@ -11,7 +11,7 @@ const files = [
   "index.html", "style.css", "locale-en.js", "core.js", "core-source.js", "rust-core.js", "rust-core.wasm", "pro.js", "guide.js", "app.js", "sw.js",
   "manifest.webmanifest", "icon.svg", "icon-48.png", "icon-72.png",
   "icon-96.png", "icon-144.png", "icon-192.png", "icon-512.png",
-  "icon-maskable-512.png", "apple-touch-icon.png", "favicon.ico",
+  "icon-maskable-512.png", "apple-touch-icon.png", "favicon.ico", "arj-home.webp", "arj-donate.webp",
   "vendor/pdf-lib.min.js", "vendor/pdf-lib.LICENSE.md",
   "LICENSE", "GUIDE.md", "THIRD_PARTY_NOTICES.md"
 ];

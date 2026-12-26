@@ -41,7 +41,7 @@
     <button class="rail-btn" data-nav="metadata" type="button"><span class="rail-glyph" aria-hidden="true">◎</span>Metadata</button>
     <button class="rail-btn" data-nav="pro" type="button"><span class="rail-glyph" aria-hidden="true">◆</span>Pro &amp; Support</button>
     <button class="rail-btn" data-nav="settings" type="button"><span class="rail-glyph" aria-hidden="true">⚙</span>Settings</button>
-  </nav>
+  <nav class="arj-links" aria-label="A.R.J links"><a href="https://github.com/ARJ-CODEX" target="_blank" rel="noopener noreferrer" aria-label="A.R.J on GitHub" title="GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a><a href="https://arj-apps.pages.dev" target="_blank" rel="noopener noreferrer" aria-label="A.R.J apps" title="A.R.J apps"><img src="arj-home.webp" alt=""></a><a href="https://arj-donate.pages.dev" target="_blank" rel="noopener noreferrer" aria-label="Support A.R.J" title="Support A.R.J"><img src="arj-donate.webp" alt=""></a></nav><p class="arj-copy rail-copy">© A.R.J</p></nav>
 
   <main class="stage" id="main" tabindex="-1">
     <!-- HOME -->
@@ -74,8 +74,9 @@
         <h2>Free today, Pro planned honestly</h2>
         <p>Every FileForge tool that exists today is free and stays free. A paid Pro tier is
           planned for future extras such as saved presets and batch recipes, but Pro is
-          <strong>not on sale yet</strong>: no sponsor link, crypto checkout, or wallet address is
-          configured, and this app cannot take a payment. If you already hold a FileForge license
+          <strong>not on sale yet</strong> and no Pro checkout is configured, so this app cannot
+          take a payment. To support A.R.J, use the coffee (donate) icon in the menu or at the
+          bottom of the app. If you already hold a FileForge license
           key, you can activate it locally on the Pro &amp; Support screen.</p>
         <button class="secondary-btn" data-nav="pro" type="button">Open Pro &amp; Support</button>
       </div>
@@ -353,24 +354,12 @@
         <p id="pro-activate-message" role="status" aria-live="polite"></p>
       </div>
 
-      <div class="install-grid">
-        <article class="install-card">
-          <h3>Sponsor FileForge</h3>
-          <p>A sponsor path is planned so supporters can fund development directly.
-            No sponsor link is configured yet, so this option is not available.
-            When it opens, the official link will appear here and in the project
-            documentation published by A.R.J.</p>
-          <button class="secondary-btn" type="button" disabled>Sponsor — coming soon</button>
-        </article>
-        <article class="install-card">
-          <h3>Pay for Pro with crypto</h3>
-          <p>A crypto payment gateway is planned for Pro purchases. No provider,
-            checkout, or wallet address is configured yet, so no crypto payment
-            can be made. FileForge will never ask you to send crypto to an address
-            shown anywhere else; only trust payment details published inside this
-            app and the official project documentation.</p>
-          <button class="secondary-btn" type="button" disabled>Crypto checkout — not configured yet</button>
-        </article>
+      <div class="result-panel">
+        <h3>Support FileForge</h3>
+        <p>To support A.R.J, use the coffee (donate) icon in the menu or at the
+          bottom of the app — it opens the official donate page. Only trust
+          donation details on that official page; FileForge will never ask you
+          to send payment to an address or link shown anywhere else.</p>
       </div>
     </section>
 
@@ -388,14 +377,14 @@
       <p class="view-copy">FileForge is an installable app for Android and Windows. The shared
         interface code is packaged into a native Android app and a Windows desktop app;
         it is not a website product and needs no account or connection after installation.
-        The current 1.0.3 release is a signed Android APK on GitHub Releases
+        The current 1.0.4 release is a signed Android APK on GitHub Releases
         (github.com/ARJ-CODEX/fileforge/releases); no Windows build is attached to
         that release yet.</p>
       <div class="install-grid">
         <article class="install-card">
           <h3>Android (APK)</h3>
           <ol>
-            <li>Download FileForge-1.0.3-android.apk from the GitHub Releases page and verify it against SHA256SUMS.</li>
+            <li>Download FileForge-1.0.4-android.apk from the GitHub Releases page and verify it against SHA256SUMS.</li>
             <li>Open the file and allow installation from that source when Android asks.</li>
             <li>Tap Install, then open FileForge from the home screen.</li>
           </ol>
@@ -405,7 +394,7 @@
         <article class="install-card">
           <h3>Windows installer</h3>
           <ol>
-            <li>No Windows installer is attached to the 1.0.3 release; when one is published, download it from GitHub Releases.</li>
+            <li>No Windows installer is attached to the 1.0.4 release; when one is published, download it from GitHub Releases.</li>
             <li>Run it, choose the install folder, and finish the wizard.</li>
             <li>Launch FileForge from the Start menu or desktop shortcut.</li>
           </ol>
@@ -417,7 +406,7 @@
         <article class="install-card">
           <h3>Windows portable</h3>
           <ol>
-            <li>No Windows portable build is attached to the 1.0.3 release; when one is published, download it from GitHub Releases.</li>
+            <li>No Windows portable build is attached to the 1.0.4 release; when one is published, download it from GitHub Releases.</li>
             <li>Place it in any folder and run it. No installation is required.</li>
             <li>Delete the file to remove the portable app.</li>
           </ol>
@@ -446,7 +435,7 @@
         <button class="secondary-btn" id="settings-reset" type="button">Reset settings and clear results</button>
         <button class="secondary-btn" data-nav="pro" type="button">Pro &amp; Support</button>
       </div>
-      <p class="view-copy">FileForge · FORGE · Version 1.0.3 · Proprietary A.R.J License.
+      <p class="view-copy">FileForge · FORGE · Version 1.0.4 · Proprietary A.R.J License.
         Third-party component notices are included with the app package.</p>
     </section>
 
@@ -464,12 +453,12 @@
       <p class="queue-status" id="queue-status" role="status">No jobs yet.</p>
       <ul class="job-list" id="job-list"></ul>
     </section>
-  </main>
-
   <footer class="footer">
     <span>FileForge · FORGE · A.R.J</span>
     <span>Offline file tools for Android and Windows. Files never leave this device.</span>
   </footer>
+  </main>
+
 </div>
 
 <div class="modal-backdrop" id="modal-backdrop" hidden>
@@ -491,5 +480,6 @@
 <script src="guide.js"></script>
 <script src="app.js"></script>
 <script src="locale-en.js"></script>
+<footer class="arj-footer"><nav class="arj-links" aria-label="A.R.J links"><a href="https://github.com/ARJ-CODEX" target="_blank" rel="noopener noreferrer" aria-label="A.R.J on GitHub" title="GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a><a href="https://arj-apps.pages.dev" target="_blank" rel="noopener noreferrer" aria-label="A.R.J apps" title="A.R.J apps"><img src="arj-home.webp" alt=""></a><a href="https://arj-donate.pages.dev" target="_blank" rel="noopener noreferrer" aria-label="Support A.R.J" title="Support A.R.J"><img src="arj-donate.webp" alt=""></a></nav><p class="arj-copy">© A.R.J</p></footer>
 </body>
 </html>

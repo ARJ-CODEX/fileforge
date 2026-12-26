@@ -494,7 +494,7 @@ test("no network calls or tracking in app code", () => {
     assert.doesNotMatch(source, /https?:\/\//, `${file} must not reference remote URLs`);
   }
   const sw = read("sw.js");
-  assert.match(sw, /fileforge-shell-v9/);
+  assert.match(sw, /fileforge-shell-v11/);
   assert.match(sw, /"pro\.js"/);
 });
 
@@ -668,7 +668,7 @@ test("activation state round-trips and tampered state falls back to free", () =>
   assert.deepEqual(Pro.freeState().plan, "free");
 });
 
-test("sponsor and crypto placeholders are honestly unconfigured", () => {
+test("Pro checkout honestly unconfigured; support via donate page", () => {
   const options = Pro.paymentOptions();
   assert.equal(options.proSalesOpen, false);
   assert.equal(options.sponsor.available, false);
@@ -684,13 +684,14 @@ test("sponsor and crypto placeholders are honestly unconfigured", () => {
     const source = read(file);
     assert.doesNotMatch(source, /\b0x[0-9a-fA-F]{40}\b/, `${file}: no EVM wallet`);
     assert.doesNotMatch(source, /\b(bc1|tb1)[0-9a-z]{20,}\b/, `${file}: no Bitcoin wallet`);
-    assert.doesNotMatch(source, /https?:\/\/[^\s"']*(checkout|donate|sponsor)|buy\.stripe|paypal\.me|ko-fi\.com|buymeacoffee\.com/i,
+    assert.doesNotMatch(source, /https?:\/\/[^\s"']*(checkout|sponsor)|buy\.stripe|paypal\.me|ko-fi\.com|buymeacoffee\.com/i,
       `${file}: no invented checkout`);
   }
-  // UI placeholders are disabled and payment copy is explicit.
+  // No disabled placeholder buttons; support copy points at the donate icon.
   const html = read("index.html");
-  assert.match(html, /Sponsor — coming soon<\/button>/);
-  assert.match(html, /Crypto checkout — not configured yet<\/button>/);
+  assert.doesNotMatch(html, /coming soon|not configured yet/i);
+  assert.match(html, /coffee \(donate\) icon/);
+  assert.match(html, /official donate page/);
   assert.match(html, /not on sale yet/);
   assert.match(html, /locally on this device only/);
   assert.match(html, /data-nav="pro"/);

@@ -1,21 +1,20 @@
 /* FileForge Pro and Support architecture by A.R.J.
-   Entitlement/feature flags, local license-key state validation, and
-   sponsor/crypto payment placeholders. This file makes no network requests.
+   Entitlement/feature flags and local license-key state validation.
+   This file makes no network requests.
 
-   Honest scope: Pro is not on sale yet. No sponsor link, crypto wallet, or
-   checkout is configured, so nothing here can take a payment. License-key
+   Honest scope: Pro is not on sale yet and no Pro checkout is configured,
+   so nothing here can take a payment. Support is via the coffee (donate)
+   icon linking to the official donate page. License-key
    validation is local only: it checks the key format and checksum on this
    device. It does not contact a server and does not prove a purchase.
    Before Pro is sold, A.R.J must configure a real payment provider and
-   signed license-key verification; the placeholders below mark exactly
-   where those values belong. Every tool that exists today stays free. */
+   signed license-key verification. Every tool that exists today stays free. */
 (function (global) {
   "use strict";
 
-  /* Payment configuration placeholders. All values stay null/empty until
-     A.R.J supplies and verifies the real sponsor link, crypto gateway
-     provider, checkout URL, and public wallet addresses. Never invent a
-     wallet address or checkout URL here: a wrong address loses user funds. */
+  /* Pro payment configuration. All values stay null/empty while Pro is
+     not on sale; donation addresses live only on the official donate
+     page. Never invent a wallet address or checkout URL here. */
   var PAYMENT_CONFIG = Object.freeze({
     proSalesOpen: false,
     sponsorUrl: null,
@@ -175,9 +174,8 @@
     };
   }
 
-  /* Payment options derived from the placeholders. Until A.R.J configures
-     real values, both options report unavailable and the UI must render
-     them disabled, with no link and no checkout. */
+  /* Pro payment options. While Pro is not on sale they report
+     unavailable; the UI shows no placeholder buttons for them. */
   function paymentOptions(config) {
     var cfg = config || PAYMENT_CONFIG;
     var gateway = cfg.cryptoGateway || {};

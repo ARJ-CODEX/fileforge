@@ -258,6 +258,7 @@ try {
     out.featureRows = document.querySelectorAll('#pro-feature-rows tr').length;
     out.disabledPlaceholders = Array.from(document.querySelectorAll('#view-pro button[disabled]'))
       .map((btn) => btn.textContent.trim());
+    out.supportCopy = document.querySelector('#view-pro').textContent;
     out.badgeHiddenAtStart = document.querySelector('#supporter-badge').hidden;
     const input = document.querySelector('#pro-key-input');
     input.value = 'FF-PRO-AAAA-AAAA-AAAA-AAAA';
@@ -287,10 +288,10 @@ try {
   console.log(JSON.stringify(proResults, null, 2));
   check("Pro view opens on free plan", proResults.view === "view-pro" && /Free plan/.test(proResults.planPill));
   check("Pro feature table renders free and planned rows", proResults.featureRows === 12, String(proResults.featureRows));
-  check("sponsor and crypto placeholders are disabled",
-    proResults.disabledPlaceholders.length === 2 &&
-    /coming soon/i.test(proResults.disabledPlaceholders.join(" ")) &&
-    /not configured yet/i.test(proResults.disabledPlaceholders.join(" ")),
+  check("no placeholder buttons; support via coffee donate icon",
+    proResults.disabledPlaceholders.length === 0 &&
+    /coffee \(donate\) icon/.test(proResults.supportCopy) &&
+    /official donate page/.test(proResults.supportCopy),
     proResults.disabledPlaceholders.join(" | "));
   check("invalid license key rejected with checksum message",
     /checksum/i.test(proResults.invalidMessage) && /Free plan/.test(proResults.planAfterInvalid),

@@ -12,17 +12,17 @@ and no connection is needed after installation.
 <!-- download-status:start -->
 ## Download
 
-**Current version:** 1.0.3 (2026-12-22)
+**Current version:** 1.0.4 (2026-12-26)
 
-**Official downloads:** [GitHub Releases](https://github.com/ARJ-CODEX/fileforge/releases) (tag `v1.0.3`)
+**Official downloads:** [GitHub Releases](https://github.com/ARJ-CODEX/fileforge/releases) (tag `v1.0.4`)
 
-Version 1.0.3 is a native Android release by A.R.J. Download `FileForge-1.0.3-android.apk` from the official GitHub Releases page above; it is signed with the A.R.J Android release key. There is no Web/PWA release.
+Version 1.0.4 is a native Android release by A.R.J. Download `FileForge-1.0.4-android.apk` from the official GitHub Releases page above; it is signed with the A.R.J Android release key. There is no Web/PWA release.
 
 ### Verify before installing
 
 - Download only from the official GitHub Releases page above.
 - Verify the SHA-256 checksum of every downloaded asset against `SHA256SUMS` published with this release before installing or running it; checksum verification does not replace code signing.
-- No Pro checkout, sponsor link, crypto gateway, or wallet address is configured in this release, and no payment is taken in the app. The free version is complete.
+- No Pro checkout is configured in this release, and no payment is taken in the app. To support A.R.J, use the coffee (donate) icon in the app or the official donate page: https://arj-donate.pages.dev. The free version is complete.
 - See [CHANGELOG.md](CHANGELOG.md) for version history and update notes. Back up or export your data before updating when the app provides an export option.
 <!-- download-status:end -->
 
@@ -34,7 +34,7 @@ Back inside FileForge works immediately: it closes the open panel, sheet, or vie
 
 ### Android
 
-1. Download the official APK (`FileForge-1.0.3-android.apk`) from the GitHub Releases page linked in the Download section above.
+1. Download the official APK (`FileForge-1.0.4-android.apk`) from the GitHub Releases page linked in the Download section above.
 2. Open the file and allow installation from that source when Android asks.
 3. Tap **Install**, then open FileForge from the home screen.
 
@@ -42,7 +42,7 @@ The official GitHub Release APK is signed with the A.R.J Android release key. CI
 
 ### Windows installer
 
-1. The current 1.0.3 release is Android only; no Windows installer is attached to it. Windows installer and portable builds are produced from `desktop/` (see Build below) and will be attached to a release when published.
+1. The current 1.0.4 release is Android only; no Windows installer is attached to it. Windows installer and portable builds are produced from `desktop/` (see Build below) and will be attached to a release when published.
 2. Run it, choose the install folder, and finish the wizard.
 3. Launch FileForge from the Start menu or the desktop shortcut.
 
@@ -118,13 +118,11 @@ plus a license-key activation screen. Keys use the form
 only** (format and checksum); activation never contacts a server and does
 not by itself prove a purchase.
 
-Pro is **not on sale yet**. Sponsor and crypto payment paths are planned
-and shown in the app as disabled "coming soon" / "not configured yet"
-placeholders: no sponsor link, crypto gateway, checkout, or wallet address
-is configured, and FileForge cannot take a payment today. Before Pro is
-sold, A.R.J must publish the real sponsor/crypto payment details and enable
-signed license-key verification. Never send payment to an address or link
-that is not published inside the app and the official project documentation.
+Pro is **not on sale yet** and no Pro checkout is configured, so FileForge
+cannot take a payment today. To support A.R.J, use the coffee (donate) icon
+in the app or the official donate page: https://arj-donate.pages.dev — only
+trust donation details on that official page. Before Pro is sold, A.R.J must
+enable signed license-key verification.
 
 ## User guide
 

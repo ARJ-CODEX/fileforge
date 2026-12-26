@@ -331,3 +331,54 @@ input[type="number"], input[inputmode="numeric"], input[inputmode="decimal"] {
 .arj-exit-row{display:flex;gap:12px;flex-wrap:wrap;justify-content:flex-end}
 .arj-exit-btn{min-height:48px;padding:12px 26px;border-radius:999px;cursor:pointer;font:inherit;font-weight:700;font-size:1rem;border:1px solid #f5c542;color:#f5c542;background:linear-gradient(180deg,#2c2c34,#0b0b0f);box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
 .arj-exit-btn-primary{color:var(--text);background:linear-gradient(180deg,#ff3350,#e8102e 55%,#8f0a1d);box-shadow:0 8px 22px rgba(232,16,46,.45),inset 0 1px 0 rgba(255,255,255,.5)}
+
+/* A.R.J links: GitHub, apps home, donate */
+.arj-links{display:flex;align-items:center;justify-content:center;gap:14px}
+.arj-links a{width:46px;height:46px;flex:none;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#f6d365;background:linear-gradient(160deg,#23232f,#101016);border:1px solid rgba(232,183,58,.55);box-shadow:0 8px 20px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,240,190,.28);transition:transform .18s cubic-bezier(.22,.9,.28,1);text-decoration:none}
+.arj-links a:hover{transform:translateY(-2px) scale(1.04);border-color:#e01e2b}
+.arj-links a:active{transform:scale(.93)}
+.arj-links a:focus-visible{outline:2px solid #f6d365;outline-offset:2px}
+.arj-links svg{width:25px;height:25px;fill:currentColor}
+.arj-links img{width:100%;height:100%;object-fit:cover;display:block}
+.arj-footer{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(14px,env(safe-area-inset-bottom)) + var(--arj-bottom,0px));z-index:35;padding:8px 12px;border:1px solid rgba(232,183,58,.35);border-radius:999px;background:rgba(13,13,18,.9);box-shadow:0 14px 34px rgba(0,0,0,.5)}
+.arj-copy{margin:5px 0 0;text-align:center;color:#aa9c78;font-size:12.5px;letter-spacing:.4px}
+@media(prefers-reduced-motion:reduce){.arj-links a{transition:none;}}
+/* A.R.J links reserved bottom strip: the pill is in normal flow at the
+   very bottom of a 100dvh shell, and the stage and rail scrollers end
+   above it, so the pill can never cover text, cards, controls or the
+   page footer at any scroll position and nothing can cover the pill.
+   The same three icons sit in flow in the rail (menu) footer. */
+html,body{height:100dvh}
+body{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.app-shell{flex:1 1 auto;min-height:0;grid-template-rows:auto minmax(0,1fr);grid-template-areas:"top top" "rail stage"}
+.footer{margin-top:28px}
+@media(max-width:860px){.app-shell{grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"top" "rail" "stage"}}
+.stage{overflow-y:auto;min-height:0}
+.forge-rail{overflow-y:auto;min-height:0}
+.forge-rail .arj-links{margin-top:auto;padding-top:14px}
+@media(max-width:860px){.forge-rail{overflow-x:auto;overflow-y:hidden}.forge-rail .arj-links{margin:0 0 0 8px;padding:0;flex:none}}
+.arj-footer{position:relative;left:auto;bottom:auto;transform:none;flex:none;align-self:center;margin:6px auto calc(max(10px,env(safe-area-inset-bottom)))}
+/* Toasts sit above the reserved strip; the pill hides (keeping its
+   reserved space) while a modal or exit dialog is open so nothing
+   overlaps it. Note .modal-backdrop is always in the DOM (hidden),
+   so it must be matched with :not([hidden]). */
+.toast{bottom:calc(112px + env(safe-area-inset-bottom))!important}
+body:has(.modal-backdrop:not([hidden]),.arj-exit-backdrop) .arj-footer{visibility:hidden}
+
+/* A.R.J footer form (user law: no floating pill, attached bottom bar only).
+   Full-width panel bar pinned to the very bottom of the reserved strip:
+   top border only, no radius, no shadow, no margin gap. The three 46px
+   circular icons stay centred with the (c) A.R.J line below them, and the
+   content scroller ends above the bar, so nothing overlaps either way. */
+.arj-footer{position:relative;left:auto;right:auto;bottom:auto;transform:none;flex:0 0 auto;align-self:stretch;width:100%;max-width:none;margin:0;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));border:0;border-top:1px solid rgba(232,183,58,.35);border-radius:0;background:var(--panel,#14141c);box-shadow:none;box-sizing:border-box;z-index:auto}
+.arj-footer .arj-copy{margin:4px 0 0;line-height:1.2}
+
+/* menu-open one-set (2026-12-26): desktop rail always open = menu-only there; phone keeps bar, rail set hidden */
+.forge-rail .rail-copy{flex:none;margin:4px 0 0;text-align:center}
+@media(min-width:861px){.arj-footer{display:none}.toast{bottom:calc(16px + env(safe-area-inset-bottom,0px))!important}}
+@media(max-width:860px){.forge-rail .arj-links,.forge-rail .rail-copy{display:none}}
+
+/* always-open menu = menu-only all states (2026-12-26): rail menu always open, so no bottom bar in any state incl. phone; phone rail set + copy shown */
+.arj-footer{display:none}
+.toast{bottom:calc(16px + env(safe-area-inset-bottom,0px))!important}
+@media(max-width:860px){.forge-rail .arj-links{display:flex}.forge-rail .rail-copy{display:block;align-self:center;margin:0 8px}}
