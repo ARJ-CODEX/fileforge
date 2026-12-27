@@ -1,4 +1,4 @@
-/* FileForge core logic by A.R.J. Pure, dependency-free, shared by the
+/* FileForge core logic. Pure, dependency-free, shared by the
    Android and Windows apps and by the automated tests. No network use. */
 (function (global) {
   "use strict";

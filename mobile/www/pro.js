@@ -1,4 +1,4 @@
-/* FileForge Pro and Support architecture by A.R.J.
+/* FileForge Pro and Support architecture.
    Entitlement/feature flags and local license-key state validation.
    This file makes no network requests.
 

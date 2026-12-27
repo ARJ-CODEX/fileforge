@@ -2,6 +2,11 @@
 
 Official downloads: https://github.com/ARJ-CODEX/fileforge/releases
 
+## [1.0.5] - 2026-12-27
+
+- Interface cleanup: the redundant author label was removed from the app interface. The © A.R.J line and the GitHub, apps home, and coffee donate icons remain in place.
+- Refreshed the app shell cache so the updated pages load cleanly after updating.
+
 ## [1.0.4] - 2026-12-26
 
 - Added the A.R.J link icons (GitHub, A.R.J apps home, and the coffee donate icon opening the official donate page) and refreshed the app shell cache.

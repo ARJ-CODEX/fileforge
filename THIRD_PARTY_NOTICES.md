@@ -1,6 +1,6 @@
 # Third-Party Notices
 
-FileForge is proprietary software by A.R.J (see `LICENSE`). The following
+FileForge is proprietary software (see `LICENSE`). The following
 third-party component is bundled with the app; its license applies to that
 component only.
 

@@ -494,7 +494,7 @@ test("no network calls or tracking in app code", () => {
     assert.doesNotMatch(source, /https?:\/\//, `${file} must not reference remote URLs`);
   }
   const sw = read("sw.js");
-  assert.match(sw, /fileforge-shell-v11/);
+  assert.match(sw, /fileforge-shell-v12/);
   assert.match(sw, /"pro\.js"/);
 });
 

@@ -1,8 +1,8 @@
 {
   "name": "fileforge",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "private": true,
-  "description": "FileForge: offline file tools for Android and Windows by A.R.J.",
+  "description": "FileForge: offline file tools for Android and Windows.",
   "author": "A.R.J",
   "license": "SEE LICENSE IN LICENSE",
   "scripts": {

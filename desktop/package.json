@@ -1,8 +1,8 @@
 {
   "name": "fileforge-desktop",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "private": true,
-  "description": "FileForge Windows installer and portable app by A.R.J. Offline file tools.",
+  "description": "FileForge Windows installer and portable app. Offline file tools.",
   "main": "main.js",
   "author": "A.R.J",
   "license": "SEE LICENSE IN ../LICENSE",

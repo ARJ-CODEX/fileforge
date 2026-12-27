@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate FileForge icons by A.R.J.
+"""Generate FileForge icons.
 
 Design: three layered document sheets (glossy red, shiny gold, glossy black
 front sheet with a forge flame) squeezed by two inward compression arrows —

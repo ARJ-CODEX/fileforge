@@ -1,8 +1,8 @@
 {
   "name": "fileforge-mobile",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "private": true,
-  "description": "FileForge Android app shell by A.R.J. Offline file tools.",
+  "description": "FileForge Android app shell. Offline file tools.",
   "author": "A.R.J",
   "license": "SEE LICENSE IN ../LICENSE",
   "scripts": {

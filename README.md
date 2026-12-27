@@ -1,6 +1,6 @@
 # FileForge
 
-**Offline file tools for Android and Windows, by A.R.J.**
+**Offline file tools for Android and Windows,.**
 
 Repository: https://github.com/ARJ-CODEX/fileforge
 
@@ -12,11 +12,11 @@ and no connection is needed after installation.
 <!-- download-status:start -->
 ## Download
 
-**Current version:** 1.0.4 (2026-12-26)
+**Current version:** 1.0.5 (2026-12-27)
 
-**Official downloads:** [GitHub Releases](https://github.com/ARJ-CODEX/fileforge/releases) (tag `v1.0.4`)
+**Official downloads:** [GitHub Releases](https://github.com/ARJ-CODEX/fileforge/releases) (tag `v1.0.5`)
 
-Version 1.0.4 is a native Android release by A.R.J. Download `FileForge-1.0.4-android.apk` from the official GitHub Releases page above; it is signed with the A.R.J Android release key. There is no Web/PWA release.
+Version 1.0.5 is a native Android release. Download `FileForge-1.0.5-android.apk` from the official GitHub Releases page above; it is signed with the A.R.J Android release key. There is no Web/PWA release.
 
 ### Verify before installing
 
@@ -34,7 +34,7 @@ Back inside FileForge works immediately: it closes the open panel, sheet, or vie
 
 ### Android
 
-1. Download the official APK (`FileForge-1.0.4-android.apk`) from the GitHub Releases page linked in the Download section above.
+1. Download the official APK (`FileForge-1.0.5-android.apk`) from the GitHub Releases page linked in the Download section above.
 2. Open the file and allow installation from that source when Android asks.
 3. Tap **Install**, then open FileForge from the home screen.
 
@@ -42,7 +42,7 @@ The official GitHub Release APK is signed with the A.R.J Android release key. CI
 
 ### Windows installer
 
-1. The current 1.0.4 release is Android only; no Windows installer is attached to it. Windows installer and portable builds are produced from `desktop/` (see Build below) and will be attached to a release when published.
+1. The current 1.0.5 release is Android only; no Windows installer is attached to it. Windows installer and portable builds are produced from `desktop/` (see Build below) and will be attached to a release when published.
 2. Run it, choose the install folder, and finish the wizard.
 3. Launch FileForge from the Start menu or the desktop shortcut.
 
@@ -187,4 +187,4 @@ Because the license is proprietary, FileForge is not eligible for the main
 F-Droid repository, which requires free/open-source licenses; Android
 distribution is the signed APK/AAB from the official release page.
 
-FileForge is a FORGE app by A.R.J.
+FileForge is a FORGE app.

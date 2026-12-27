@@ -1,6 +1,6 @@
 # FileForge Rust Core
 
-By A.R.J. Proprietary A.R.J License; see the repository LICENSE file.
+Proprietary A.R.J License; see the repository LICENSE file.
 
 A small Rust/WebAssembly accelerator for CRC-32 integrity checks on
 large files (ZIP creation and extraction). FileForge accepts files up

@@ -1,6 +1,6 @@
 # FileForge User Guide
 
-FileForge is an installable app for Android and Windows by A.R.J. It
+FileForge is an installable app for Android and Windows. It
 converts, compresses, archives, hashes, and cleans files entirely on your
 device. No account is required and no file is uploaded, tracked, or kept (on Android a result gets a temporary cache copy only for the system share sheet, deleted after sharing). The same guide is available inside the app. Project page:
 https://github.com/ARJ-CODEX/fileforge
@@ -8,11 +8,11 @@ https://github.com/ARJ-CODEX/fileforge
 <!-- download-status:start -->
 ## Download
 
-**Current version:** 1.0.4 (2026-12-26)
+**Current version:** 1.0.5 (2026-12-27)
 
-**Official downloads:** [GitHub Releases](https://github.com/ARJ-CODEX/fileforge/releases) (tag `v1.0.4`)
+**Official downloads:** [GitHub Releases](https://github.com/ARJ-CODEX/fileforge/releases) (tag `v1.0.5`)
 
-Version 1.0.4 is a native Android release by A.R.J. Download `FileForge-1.0.4-android.apk` from the official GitHub Releases page above; it is signed with the A.R.J Android release key. There is no Web/PWA release.
+Version 1.0.5 is a native Android release. Download `FileForge-1.0.5-android.apk` from the official GitHub Releases page above; it is signed with the A.R.J Android release key. There is no Web/PWA release.
 
 ### Verify before installing
 
@@ -26,7 +26,7 @@ Version 1.0.4 is a native Android release by A.R.J. Download `FileForge-1.0.4-an
 
 ### Android
 
-1. Download the official APK (`FileForge-1.0.4-android.apk`) from the GitHub Releases page linked in the Download section above.
+1. Download the official APK (`FileForge-1.0.5-android.apk`) from the GitHub Releases page linked in the Download section above.
 2. Open the file and allow installation from that source when Android asks.
 3. Tap **Install**, then open FileForge from the home screen.
 
@@ -36,7 +36,7 @@ The official GitHub Release APK is signed with the A.R.J Android release key. CI
 
 ### Windows installer
 
-1. The current 1.0.4 release is Android only; no Windows installer is attached to it. Windows installer and portable builds are produced from `desktop/` (see Build below) and will be attached to a release when published.
+1. The current 1.0.5 release is Android only; no Windows installer is attached to it. Windows installer and portable builds are produced from `desktop/` (see Build below) and will be attached to a release when published.
 2. Run it, choose the install folder, and finish the wizard.
 3. Launch FileForge from the Start menu or desktop shortcut. Uninstall from
    Windows Settings like any other app.
@@ -192,7 +192,7 @@ released.
 
 - **Pro is not on sale yet.** There is nothing to buy in the app today.
 - **License-key activation** is available on the Pro & Support screen for
-  keys issued by A.R.J, in the form `FF-PRO-XXXX-XXXX-XXXX-XXXX`. The app
+  keys issued, in the form `FF-PRO-XXXX-XXXX-XXXX-XXXX`. The app
   checks the key format and checksum **locally on your device only**,
   stores the activation in local app storage, and never sends the key
   anywhere. A local check cannot prove a purchase; signed license-key

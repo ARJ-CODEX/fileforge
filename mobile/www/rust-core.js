@@ -1,4 +1,4 @@
-/* FileForge Rust core loader by A.R.J.
+/* FileForge Rust core loader.
    Loads the Rust/WebAssembly CRC-32 module (rust-core.wasm, built from
    rust/src/lib.rs) for large-file integrity checks. Purely an
    accelerator: every failure path resolves to null and core.js keeps

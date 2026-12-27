@@ -1,4 +1,4 @@
-/* FileForge application logic by A.R.J.
+/* FileForge application logic.
    Offline only: this file makes no network requests except registering the
    service worker for the installed shell. Files never leave the device. */
 (function () {
@@ -1255,7 +1255,7 @@
           }
         }
         merged.setTitle("Merged with FileForge");
-        merged.setProducer("FileForge by A.R.J");
+        merged.setProducer("FileForge");
         ctx.addOutput("merged.pdf", pdfBlob(await merged.save({ useObjectStreams: true })), totalIn);
         return;
       }
@@ -1352,7 +1352,7 @@
         if (pdfFailures.length)
           pdfNotes.push("Skipped " + pdfFailures.length + " image(s): " + pdfFailures.join(" | "));
         doc.setTitle("Images to PDF with FileForge");
-        doc.setProducer("FileForge by A.R.J");
+        doc.setProducer("FileForge");
         ctx.addOutput("images.pdf", pdfBlob(await doc.save({ useObjectStreams: true })), totalBytes,
           pdfNotes.join(" | "));
         return;
@@ -1398,7 +1398,7 @@
           var part = await PDFLib.PDFDocument.create();
           var pages = await part.copyPages(input, groups[g]);
           pages.forEach(function (page) { part.addPage(page); });
-          part.setProducer("FileForge by A.R.J");
+          part.setProducer("FileForge");
           var label = groups[g].length === 1
             ? "page-" + (groups[g][0] + 1)
             : "pages-" + (groups[g][0] + 1) + "-" + (groups[g][groups[g].length - 1] + 1);
@@ -1416,7 +1416,7 @@
             page.setRotation(PDFLib.degrees((current + angle) % 360));
           }
         });
-        input.setProducer("FileForge by A.R.J");
+        input.setProducer("FileForge");
         ctx.addOutput(Core.baseName(inputFile.name) + "-rotated.pdf",
           pdfBlob(await input.save({ useObjectStreams: true })), inputFile.size);
         return;
@@ -1428,7 +1428,7 @@
         var trimmed = await PDFLib.PDFDocument.create();
         var keptPages = await trimmed.copyPages(input, keep);
         keptPages.forEach(function (page) { trimmed.addPage(page); });
-        trimmed.setProducer("FileForge by A.R.J");
+        trimmed.setProducer("FileForge");
         ctx.addOutput(Core.baseName(inputFile.name) + "-trimmed.pdf",
           pdfBlob(await trimmed.save({ useObjectStreams: true })), inputFile.size);
         return;
@@ -2126,7 +2126,7 @@
     init();
   }
 
-/* ---- Back law (2026-12-17) by A.R.J ----
+/* ---- Back law (2026-12-17) ----
    Internal Back is immediate unless unsaved data or a running operation
    would be lost. Back on the root screen (Android) and closing the desktop
    window ask Stay/Exit first. The Android shell calls __arjBack(); the

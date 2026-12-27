@@ -1,5 +1,5 @@
 "use strict";
-/* FileForge Windows desktop shell by A.R.J.
+/* FileForge Windows desktop shell.
    Secure Electron configuration: sandboxed renderer, context isolation,
    no Node access, no remote content, least-privilege preload bridge. */
 const { app, BrowserWindow, shell, session, dialog, ipcMain } = require("electron");

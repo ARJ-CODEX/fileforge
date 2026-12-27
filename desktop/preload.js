@@ -1,5 +1,5 @@
 "use strict";
-/* FileForge preload bridge by A.R.J. Exposes platform identity and one
+/* FileForge preload bridge. Exposes platform identity and one
    narrow save operation: result bytes go to the main process, which
    shows the save dialog, writes the file, and reports whether it was
    saved or cancelled. No filesystem path, shell, or Node capability
