@@ -9,7 +9,13 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const chromium = process.argv[2] || process.env.CHROMIUM || "/opt/meta-chromium/chrome";
+const chromium = process.argv[2] || process.env.CHROMIUM || [
+  "/opt/meta-chromium/chrome",
+  path.join(process.env.HOME || "", ".cache/ms-playwright/chromium_headless_shell-1259/chrome-headless-shell-linux64/chrome-headless-shell"),
+  "/usr/bin/google-chrome", "/usr/bin/google-chrome-stable",
+  "/usr/bin/chromium", "/usr/bin/chromium-browser", "/opt/google/chrome/chrome",
+].find((p) => fs.existsSync(p));
+if (!chromium) { console.error("No Chromium/Chrome executable found. Set CHROMIUM=/path/to/chrome."); process.exit(1); }
 const MIME = {
   ".html": "text/html", ".css": "text/css", ".js": "text/javascript",
   ".json": "application/json", ".webmanifest": "application/manifest+json",
