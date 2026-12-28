@@ -409,7 +409,9 @@ try {
   server.close();
   await sleep(300);
   try { browser.kill("SIGKILL"); } catch { /* already exited */ }
-  fs.rmSync(profile, { recursive: true, force: true });
+  try {
+    fs.rmSync(profile, { recursive: true, force: true, maxRetries: 8, retryDelay: 150 });
+  } catch { /* Chrome can still hold the profile briefly on Windows; temp dir is disposable */ }
 }
 
 const failed = results.filter((result) => !result.pass);
