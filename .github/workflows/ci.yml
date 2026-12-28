@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Install mobile dependencies
+        working-directory: mobile
+        run: npm ci
+      - name: Syntax check
+        run: |
+          node --check app.js
+          node --check core.js
+          node --check pro.js
+          node --check core-source.js
+      - name: Stage web assets
+        run: node mobile/scripts/stage-web.mjs
+      - name: Run tests
+        run: node --test tests/*.test.mjs
+      - name: Browser check
+        run: npm run test:browser
