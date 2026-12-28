@@ -200,7 +200,19 @@ try {
     // PDFs; generate two PDFs with the bundled engine and merge via UI.
     document.querySelector('[data-nav="pdf"]').click();
     const mode = document.querySelector('#pdf-mode');
-    mode.value = 'images'; mode.dispatchEvent(new Event('change'));
+    // Changing mode with selected files opens a confirmation modal first;
+    // confirm it so the previous mode's files are cleared before dropping new ones.
+    const setMode = async (value) => {
+      mode.value = value; mode.dispatchEvent(new Event('change'));
+      await new Promise((r) => setTimeout(r, 30));
+      const backdrop = document.querySelector('#modal-backdrop');
+      if (backdrop && !backdrop.hidden) {
+        document.querySelector('#modal-confirm').click();
+        await new Promise((r) => setTimeout(r, 40));
+      }
+      await new Promise((r) => setTimeout(r, 30));
+    };
+    await setMode('images');
     drop('pdf', [pngFile]);
     document.querySelector('#pdf-run').click();
     out.pdfImageJobs = await waitJobs(5);
@@ -215,14 +227,14 @@ try {
       doc.addPage([300, 400]);
       return new File([await doc.save()], label + '.pdf', { type: 'application/pdf' });
     };
-    mode.value = 'merge'; mode.dispatchEvent(new Event('change'));
+    await setMode('merge');
     drop('pdf', [await makePdf('one'), await makePdf('two')]);
     document.querySelector('#pdf-run').click();
     out.pdfMergeJobs = await waitJobs(6);
     out.pdfOutput = document.querySelector('.job-item')?.textContent || '';
 
     // Split the first PDF (2 pages) into ranges.
-    mode.value = 'split'; mode.dispatchEvent(new Event('change'));
+    await setMode('split');
     drop('pdf', [await makePdf('splitme')]);
     document.querySelector('#pdf-pages').value = '1,2';
     document.querySelector('#pdf-run').click();
